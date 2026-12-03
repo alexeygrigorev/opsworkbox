@@ -5,25 +5,43 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}OpsWorkbox{% endblock %}</title>
+  <script>
+    let theme;
+    try { theme = localStorage.getItem("dakit-theme"); } catch {}
+    document.documentElement.dataset.theme = theme === "light" || theme === "dark"
+      ? theme : matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  </script>
+  <link rel="stylesheet" href="{% static 'work/dakit/dakit.css' %}">
   <link rel="stylesheet" href="{% static 'work/app.css' %}">
+  {% block extra_head %}{% endblock %}
 </head>
 <body>
-  <header class="masthead">
-    <div class="shell masthead-inner">
-      <a class="wordmark" href="{% url 'tasks' %}">OpsWorkbox</a>
-      {% if user.is_authenticated %}
-        <nav aria-label="Workspace">
-          {% with page=request.resolver_match.url_name %}
-            <a href="{% url 'tasks' %}"{% if page == 'tasks' %} aria-current="page"{% endif %}>Tasks</a>
-            <a href="{% url 'templates' %}"{% if page == 'templates' %} aria-current="page"{% endif %}>Templates</a>
-            <a href="{% url 'sops' %}"{% if page == 'sops' %} aria-current="page"{% endif %}>SOPs</a>
-            <a href="{% url 'schedules' %}"{% if page == 'schedules' %} aria-current="page"{% endif %}>Recurring</a>
-          {% endwith %}
-        </nav>
-        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="link">Log out</button></form>
-      {% endif %}
-    </div>
-  </header>
-  <main class="shell">{% block content %}{% endblock %}</main>
+  <div {% if user.is_authenticated %}class="dk-shell" data-app="opsworkbox" data-sidebar="expanded"{% else %}class="dk-auth-page"{% endif %}>
+    <a class="dk-skip-link" href="#main-content">Skip to content</a>
+    {% if user.is_authenticated %}
+      {% include "work/navigation.html" %}
+    {% else %}
+      <header class="dk-auth-page__bar">
+        <a class="dk-auth-page__brand" href="{% url 'tasks' %}">OpsWorkbox</a>
+      </header>
+    {% endif %}
+    <main class="{% if user.is_authenticated %}dk-main{% else %}dk-auth-page__main{% endif %}" id="main-content" tabindex="-1">
+      <div class="{% if user.is_authenticated %}dk-main__inner workspace-content{% else %}account-content{% endif %}">
+        {% if messages %}
+          <ul class="notices" aria-label="Notifications">{% for message in messages %}<li class="dk-callout dk-callout--info">{{ message }}</li>{% endfor %}</ul>
+        {% endif %}
+        {% block main %}{% block content %}{% endblock %}{% endblock %}
+      </div>
+    </main>
+    {% if user.is_authenticated %}
+      <div class="dk-menu dk-account-menu" id="account-menu" data-dk-popover hidden>
+        <a class="dk-menu__item" href="{% url 'device-sessions' %}">Connected devices</a>
+        <button class="dk-menu__item" type="button" role="switch" aria-checked="false" data-dk-theme-toggle>Dark mode<span class="dk-switch" aria-hidden="true"></span></button>
+        <form method="post" action="{% url 'account_logout' %}">{% csrf_token %}<button class="dk-menu__item">Log out</button></form>
+      </div>
+      <div id="dk-live" class="dk-visually-hidden" aria-live="polite"></div>
+    {% endif %}
+  </div>
+  {% if user.is_authenticated %}<script src="{% static 'work/dakit/shell.js' %}" defer></script>{% endif %}
 </body>
 </html>

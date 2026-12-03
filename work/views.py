@@ -3,6 +3,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_http_methods, require_POST
 
+from .company import current_company, work_records
 from .forms import ScheduleForm, SOPForm, TaskForm, TemplateForm
 from .models import SOP, Schedule, Task, TaskTemplate
 from .recurrence import generate_due_tasks
@@ -10,25 +11,26 @@ from .recurrence import generate_due_tasks
 
 @login_required
 def tasks(request):
-    generate_due_tasks(owner=request.user)
-    records = Task.objects.filter(owner=request.user).select_related("template", "schedule")
+    company = current_company(request)
+    generate_due_tasks(owner=request.user, company=company)
+    records = work_records(Task, request.user, company).select_related("template", "schedule")
     return render(request, "work/tasks.html", {"tasks": records})
 
 
 @login_required
 def sops(request):
-    return render(request, "work/sops.html", {"sops": SOP.objects.filter(owner=request.user)})
+    return render(request, "work/sops.html", {"sops": work_records(SOP, request.user, current_company(request))})
 
 
 @login_required
 def templates(request):
-    records = TaskTemplate.objects.filter(owner=request.user).select_related("sop")
+    records = work_records(TaskTemplate, request.user, current_company(request)).select_related("sop")
     return render(request, "work/templates.html", {"templates": records})
 
 
 @login_required
 def schedules(request):
-    records = Schedule.objects.filter(owner=request.user).select_related("template")
+    records = work_records(Schedule, request.user, current_company(request)).select_related("template")
     return render(request, "work/schedules.html", {"schedules": records})
 
 
@@ -52,36 +54,45 @@ def record_form(request, form_class, instance, title, back, *, delete=None, **fo
 @login_required
 @require_http_methods(["GET", "POST"])
 def sop_form(request, pk=None):
-    sop = get_object_or_404(SOP, pk=pk, owner=request.user) if pk else SOP(owner=request.user)
+    sop = get_object_or_404(work_records(SOP, request.user, current_company(request)), pk=pk) if pk else SOP(
+        owner=request.user, company=current_company(request)
+    )
     return record_form(request, SOPForm, sop, "Edit SOP" if pk else "New SOP", "sops", delete="sop-delete")
 
 
 @login_required
 def sop_detail(request, pk):
-    sop = get_object_or_404(SOP, pk=pk, owner=request.user)
-    linked_templates = TaskTemplate.objects.filter(sop=sop, owner=request.user)
+    company = current_company(request)
+    sop = get_object_or_404(work_records(SOP, request.user, company), pk=pk)
+    linked_templates = work_records(TaskTemplate, request.user, company).filter(sop=sop)
     return render(request, "work/sop.html", {"sop": sop, "templates": linked_templates})
 
 
 @login_required
 @require_http_methods(["GET", "POST"])
 def template_form(request, pk=None):
+    company = current_company(request)
     template = (
-        get_object_or_404(TaskTemplate, pk=pk, owner=request.user) if pk else TaskTemplate(owner=request.user)
+        get_object_or_404(work_records(TaskTemplate, request.user, company), pk=pk)
+        if pk else TaskTemplate(owner=request.user, company=company)
     )
     return record_form(
         request, TemplateForm, template, "Edit template" if pk else "New template", "templates",
-        delete="template-delete", owner=request.user,
+        delete="template-delete", owner=request.user, company=company,
     )
 
 
 def work_instance(request, model, pk, template_id):
+    company = current_company(request)
     if pk:
-        return get_object_or_404(model, pk=pk, owner=request.user)
+        return get_object_or_404(work_records(model, request.user, company), pk=pk)
     if template_id:
-        template = get_object_or_404(TaskTemplate, pk=template_id, owner=request.user)
-        return model(owner=request.user, template=template, title=template.title, instructions=template.instructions)
-    return model(owner=request.user)
+        template = get_object_or_404(work_records(TaskTemplate, request.user, company), pk=template_id)
+        return model(
+            owner=request.user, company=company, template=template,
+            title=template.title, instructions=template.instructions,
+        )
+    return model(owner=request.user, company=company)
 
 
 @login_required
@@ -102,7 +113,7 @@ def schedule_form(request, pk=None, template_id=None):
 @login_required
 @require_POST
 def set_task_completion(request, pk):
-    task = get_object_or_404(Task, pk=pk, owner=request.user)
+    task = get_object_or_404(work_records(Task, request.user, current_company(request)), pk=pk)
     task.completed = request.POST.get("completed") == "true"
     task.save(update_fields=["completed"])
     return redirect("tasks")
@@ -111,7 +122,7 @@ def set_task_completion(request, pk):
 @login_required
 @require_http_methods(["GET", "POST"])
 def delete_record(request, pk, model, back):
-    record = get_object_or_404(model, pk=pk, owner=request.user)
+    record = get_object_or_404(work_records(model, request.user, current_company(request)), pk=pk)
     if request.method == "POST":
         record.delete()
         return redirect(back)

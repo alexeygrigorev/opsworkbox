@@ -1,0 +1,35 @@
+{% extends "work/base.html" %}
+{% block title %}{{ membership.company.name }} · OpsWorkbox{% endblock %}
+{% block content %}
+  <header class="dk-page-header page-heading">
+    <h1 class="dk-page-header__title dk-page-header__title--page">{{ membership.company.name }}</h1>
+    <form class="dk-page-header__actions" method="post" action="{% url 'company-switch' %}">
+      {% csrf_token %}
+      <input type="hidden" name="company" value="{{ membership.company_id }}">
+      <button class="dk-button dk-button--primary">Open tasks</button>
+    </form>
+  </header>
+
+  <h2>Members</h2>
+  <ul class="records">
+    {% for member in members %}
+      <li class="record split"><span>{{ member.user.get_username }}</span><span class="dk-chip">{{ member.get_role_display }}</span></li>
+    {% endfor %}
+  </ul>
+  {% if membership.role == "admin" %}
+    <section class="related" aria-labelledby="invite-title">
+      <h2 id="invite-title">Invite a teammate</h2>
+      <form method="post" class="editor">
+        {% csrf_token %}
+        {% include "work/fields.html" %}
+        <button class="dk-button dk-button--secondary">Create invitation</button>
+      </form>
+      {% if invite_url %}
+        {% if email_status == "queued" %}<p role="status">Invitation email queued.</p>{% endif %}
+        {% if email_status == "failed" %}<p class="dk-callout dk-callout--warning" role="status">{{ email_error }} You can still share the link below.</p>{% endif %}
+        <p>This one-time link expires {{ invite_expires|date:"j M Y" }}.</p>
+        <input class="dk-input invitation-link" type="url" aria-label="Invitation link" value="{{ invite_url }}" readonly>
+      {% endif %}
+    </section>
+  {% endif %}
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends "work/base.html" %}
+{% block title %}Device sessions · OpsWorkbox{% endblock %}
+{% block content %}
+  <header class="page-heading">
+    <h1>Device sessions</h1>
+    <a class="dk-button dk-button--secondary" href="{% url 'device-login' %}">Connect a device</a>
+  </header>
+  <ul class="records">
+    {% for token in tokens %}
+      <li class="record split">
+        <div class="record-main">
+          <h2>{{ token.device_name|default:"Connected device" }}</h2>
+          <div class="metadata">
+            <span>Connected {{ token.created_at|date:"j M Y, H:i" }}</span>
+            <span>Expires {{ token.expires_at|date:"j M Y" }}</span>
+          </div>
+        </div>
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="token_id" value="{{ token.pk }}">
+          <button class="dk-button dk-button--danger dk-button--sm">Sign out</button>
+        </form>
+      </li>
+    {% empty %}
+      <li class="empty">No CLI sessions. Run <code>opsworkbox login</code> to create one.</li>
+    {% endfor %}
+  </ul>
+{% endblock %}

@@ -1,9 +1,9 @@
 {% extends "work/base.html" %}
 {% block title %}{{ sop.title }} · OpsWorkbox{% endblock %}
 {% block content %}
-  <header class="page-heading">
-    <h1>{{ sop.title }}</h1>
-    <a class="button" href="{% url 'sop-edit' sop.pk %}">Edit SOP</a>
+  <header class="dk-page-header page-heading">
+    <h1 class="dk-page-header__title dk-page-header__title--page">{{ sop.title }}</h1>
+    <a class="dk-button dk-button--secondary" href="{% url 'sop-edit' sop.pk %}">Edit SOP</a>
   </header>
   <article class="prose">{{ sop.body|linebreaks }}</article>
   {% if templates %}

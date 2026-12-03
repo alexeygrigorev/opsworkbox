@@ -1,0 +1,120 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="same-origin">
+  <title>Device login · OpsWorkbox</title>
+  <link rel="stylesheet" href="{% static 'work/dakit/dakit.css' %}">
+  <link rel="stylesheet" href="{% static 'work/device-login.css' %}">
+</head>
+<body>
+  <div class="dk-auth-page">
+    <header class="dk-auth-page__bar">
+      <a class="dk-auth-page__brand" href="{% url 'tasks' %}">OpsWorkbox</a>
+      <form class="dk-auth-page__identity" method="post" action="{% url 'device-switch-account' %}">
+        {% csrf_token %}
+        <input type="hidden" name="user_code" value="{% if confirmation_code %}{{ confirmation_code }}{% else %}{{ prefill|default:'' }}{% endif %}">
+        <span>{{ user.email|default:user.get_username }}</span>
+        <button type="submit" class="device-switch">Switch account</button>
+      </form>
+    </header>
+    <main class="dk-auth-page__main">
+      <section class="dk-auth-card" aria-labelledby="card-title">
+        {% if decision == "approve" %}
+          <div class="dk-auth-card__head" role="status">
+            <h1 class="dk-auth-card__title" id="card-title" tabindex="-1">Device authorized</h1>
+            <p class="dk-auth-card__lede">Return to your terminal. The CLI finishes signing in within a few seconds.</p>
+          </div>
+          <div class="dk-auth-card__body">
+            <div class="dk-code-block">
+              <pre><code>opsworkbox logout</code></pre>
+              <button class="dk-button dk-button--secondary dk-button--sm" type="button" data-dk-copy>Copy</button>
+            </div>
+            <p class="dk-hint">Run this on that machine to sign it out.</p>
+          </div>
+          <div class="dk-auth-card__foot"><a href="{% url 'device-sessions' %}">Manage CLI sessions</a></div>
+        {% elif decision == "deny" %}
+          <div class="dk-auth-card__head" role="status">
+            <h1 class="dk-auth-card__title" id="card-title" tabindex="-1">Request denied</h1>
+            <p class="dk-auth-card__lede">The code no longer works. If you meant to sign in, run <code>opsworkbox login</code> again.</p>
+          </div>
+        {% elif confirmation_code %}
+          <div class="dk-auth-card__head">
+            <h1 class="dk-auth-card__title" id="card-title" tabindex="-1">Authorize this device?</h1>
+            <p class="dk-auth-card__lede">It can act as <strong>{{ user.email|default:user.get_username }}</strong> in OpsWorkbox for {{ token_days }} days or until you sign it out.</p>
+          </div>
+          <form id="device-review" method="post" action="{% url 'device-login' %}" class="dk-auth-card__body">
+            {% csrf_token %}
+            <input type="hidden" name="user_code" value="{{ confirmation_code }}">
+            <input type="hidden" name="review_token" value="{{ review_token }}">
+            <dl class="dk-dl">
+              <dt>Code</dt><dd class="dk-mono">{{ confirmation_code }}</dd>
+              {% if grant.device_name %}
+                <dt>Machine</dt><dd><span class="dk-mono">{{ grant.device_name }}</span><span class="dk-dl__note">reported by the machine</span></dd>
+              {% endif %}
+              {% if grant.requested_from %}
+                <dt>Requested from</dt><dd class="dk-mono">{{ grant.requested_from }}</dd>
+              {% endif %}
+              <dt>Started</dt><dd class="dk-mono">{{ grant.created_at|date:"H:i" }}</dd>
+              <dt>Expires in</dt>
+              <dd id="device-expiration" class="dk-mono" data-seconds="{{ expires_in }}" data-expired-url="{% url 'device-login' %}?expired=1">{{ expires_in }} seconds</dd>
+            </dl>
+            <div id="device-expiration-alert" class="dk-visually-hidden" aria-live="polite"></div>
+            {% if different_ip %}
+              <div id="device-warning" class="dk-callout dk-callout--warning">
+                <div class="dk-callout__body">
+                  <strong class="dk-callout__title">This request came from a different network address.</strong>
+                  <span>Only continue if you started this login yourself on that machine.</span>
+                  <label class="dk-check"><input id="device-acknowledge" name="acknowledge" value="yes" type="checkbox"> I started this login on that machine</label>
+                  {% if acknowledgement_required %}<span role="alert">Confirm that you started this login to authorize it.</span>{% endif %}
+                </div>
+              </div>
+            {% endif %}
+            <div class="dk-auth-card__actions">
+              <button class="dk-button dk-button--secondary dk-button--lg" type="submit" name="action" value="deny">Deny</button>
+              <button class="dk-button dk-button--primary dk-button--lg" type="submit" name="action" value="approve"{% if different_ip %} aria-describedby="device-warning"{% endif %}>Authorize</button>
+            </div>
+          </form>
+          <div class="dk-auth-card__foot">Compare the code with your terminal. If you didn't start this request, deny it.</div>
+        {% elif invalid_code or expired %}
+          <div class="dk-auth-card__head">
+            <h1 class="dk-auth-card__title" id="card-title" tabindex="-1">{% if expired %}Code expired{% else %}Code not found{% endif %}</h1>
+          </div>
+          <div class="dk-auth-card__body">
+            <div class="dk-callout dk-callout--danger" role="alert">
+              <p>{% if expired %}Codes last 10 minutes.{% else %}This code is wrong, expired, or already used.{% endif %} Run <code>opsworkbox login</code> again for a new one.</p>
+            </div>
+            <div class="dk-auth-card__actions">
+              <a class="dk-button dk-button--secondary dk-button--lg" href="{% url 'device-login' %}">Enter another code</a>
+            </div>
+          </div>
+        {% else %}
+          <div class="dk-auth-card__head">
+            <h1 class="dk-auth-card__title" id="card-title" tabindex="-1">Authorize a device</h1>
+            <p class="dk-auth-card__lede">The OpsWorkbox CLI asked to sign in as you. Enter the code shown in your terminal.</p>
+          </div>
+          <form id="device-enter" method="post" action="{% url 'device-login' %}" class="dk-auth-card__body">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="review">
+            <div>
+              <label class="dk-label" for="device-code">Device code</label>
+              <input class="dk-input dk-code-input" id="device-code" name="user_code" value="{{ prefill }}" placeholder="XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" enterkeyhint="go" aria-describedby="device-code-hint device-code-error" required>
+              <p class="dk-hint" id="device-code-hint"{% if not prefill %} hidden{% endif %}>Check that this matches your terminal exactly.</p>
+              <p class="dk-field-error" id="device-code-error" role="alert" hidden></p>
+            </div>
+            <div class="dk-auth-card__actions">
+              <button class="dk-button dk-button--primary dk-button--lg" type="submit">Continue</button>
+            </div>
+          </form>
+          <div class="dk-auth-card__foot"><a href="{% url 'device-sessions' %}">Manage CLI sessions</a></div>
+        {% endif %}
+      </section>
+    </main>
+  </div>
+  <script src="{% static 'work/dakit/shell.js' %}"></script>
+  <script type="module" src="{% static 'work/device-login.js' %}"></script>
+</body>
+</html>

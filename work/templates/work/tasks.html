@@ -1,9 +1,9 @@
 {% extends "work/base.html" %}
 {% block title %}Tasks · OpsWorkbox{% endblock %}
 {% block content %}
-  <header class="page-heading">
-    <h1>Tasks</h1>
-    <a class="button primary" href="{% url 'task-new' %}">New task</a>
+  <header class="dk-page-header page-heading">
+    <h1 class="dk-page-header__title dk-page-header__title--page">Tasks</h1>
+    <a class="dk-button dk-button--primary" href="{% url 'task-new' %}">New task</a>
   </header>
   <ul class="records">
     {% for task in tasks %}
@@ -11,7 +11,7 @@
         <form method="post" action="{% url 'task-complete' task.pk %}">
           {% csrf_token %}
           <input type="hidden" name="completed" value="{% if task.completed %}false{% else %}true{% endif %}">
-          <button class="task-check" aria-label="{% if task.completed %}Reopen{% else %}Complete{% endif %} {{ task.title }}">{% if task.completed %}✓{% endif %}</button>
+          <button class="dk-button dk-button--secondary dk-button--sm task-check" aria-label="{% if task.completed %}Reopen{% else %}Complete{% endif %} {{ task.title }}">{% if task.completed %}✓{% endif %}</button>
         </form>
         <div class="record-main">
           <h2><a href="{% url 'task-edit' task.pk %}">{{ task.title }}</a></h2>

@@ -1,0 +1,22 @@
+{% extends "work/base.html" %}
+{% load socialaccount %}
+{% block title %}Log in · OpsWorkbox{% endblock %}
+{% block content %}
+  <section class="dk-auth-card" aria-labelledby="login-title">
+    <h1 class="dk-auth-card__title" id="login-title">Log in</h1>
+    <form method="post" action="{% url 'account_login' %}" class="dk-auth-card__body">
+      {% csrf_token %}
+      {% include "work/fields.html" %}
+      {{ redirect_field }}
+      <div class="dk-auth-card__actions"><button class="dk-button dk-button--primary">Log in</button></div>
+    </form>
+    {% if google_sign_in_enabled %}
+      <form method="post" action="{% provider_login_url 'google' %}">
+        {% csrf_token %}
+        {{ redirect_field }}
+        <button class="dk-button dk-button--secondary">Continue with Google</button>
+      </form>
+    {% endif %}
+    <div class="dk-auth-card__foot"><p>New to OpsWorkbox? <a href="{{ signup_url }}">Create an account</a>.</p></div>
+  </section>
+{% endblock %}

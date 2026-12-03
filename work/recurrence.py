@@ -17,12 +17,14 @@ def next_date(date, frequency, anchor_day):
     return date.replace(year=year, month=month, day=min(anchor_day, monthrange(year, month)[1]))
 
 
-def generate_due_tasks(through=None, *, owner=None):
+def generate_due_tasks(through=None, *, owner=None, company=None):
     """Create each due occurrence once, including dates missed while offline."""
     through = through or timezone.localdate()
     due_schedules = Schedule.objects.filter(active=True, next_due__lte=through)
-    if owner is not None:
-        due_schedules = due_schedules.filter(owner=owner)
+    if company is not None:
+        due_schedules = due_schedules.filter(company=company)
+    elif owner is not None:
+        due_schedules = due_schedules.filter(owner=owner, company__isnull=True)
     schedule_ids = list(due_schedules.values_list("pk", flat=True))
     created = 0
     for schedule_id in schedule_ids:
@@ -41,6 +43,7 @@ def generate_due_tasks(through=None, *, owner=None):
                     scheduled_for=due,
                     defaults={
                         "owner": schedule.owner,
+                        "company": schedule.company,
                         "template": schedule.template,
                         "title": schedule.title,
                         "instructions": schedule.instructions,

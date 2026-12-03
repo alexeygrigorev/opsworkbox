@@ -1,0 +1,37 @@
+{% extends "work/base.html" %}
+{% block title %}Workspaces · OpsWorkbox{% endblock %}
+{% block content %}
+  <header class="dk-page-header page-heading">
+    <h1 class="dk-page-header__title dk-page-header__title--page">Workspaces</h1>
+  </header>
+  <ul class="records">
+    <li class="record split">
+      <div><h2>Personal workspace</h2></div>
+      <form method="post" action="{% url 'company-switch' %}">
+        {% csrf_token %}
+        <button class="dk-button dk-button--secondary"{% if not current_company %} disabled{% endif %}>Open workspace</button>
+      </form>
+    </li>
+    {% for membership in memberships %}
+      <li class="record split">
+        <div>
+          <h2><a href="{% url 'company-detail' membership.company_id %}">{{ membership.company.name }}</a></h2>
+          <p class="metadata">{{ membership.get_role_display }}</p>
+        </div>
+        <form method="post" action="{% url 'company-switch' %}">
+          {% csrf_token %}
+          <input type="hidden" name="company" value="{{ membership.company_id }}">
+          <button class="dk-button dk-button--secondary"{% if current_company.pk == membership.company_id %} disabled{% endif %}>Open workspace</button>
+        </form>
+      </li>
+    {% endfor %}
+  </ul>
+  <section class="related" aria-labelledby="create-company-title">
+    <h2 id="create-company-title">Create a company</h2>
+    <form method="post" class="editor">
+      {% csrf_token %}
+      {{ form.as_div }}
+      <button class="dk-button dk-button--primary">Create company</button>
+    </form>
+  </section>
+{% endblock %}

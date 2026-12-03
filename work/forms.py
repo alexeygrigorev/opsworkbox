@@ -1,5 +1,6 @@
 from django import forms
 
+from .company import work_records
 from .models import SOP, Schedule, Task, TaskTemplate
 
 
@@ -18,9 +19,9 @@ class TemplateForm(forms.ModelForm):
         model = TaskTemplate
         fields = ["title", "sop", "instructions"]
 
-    def __init__(self, *args, owner, **kwargs):
+    def __init__(self, *args, owner, company=None, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["sop"].queryset = SOP.objects.filter(owner=owner)
+        self.fields["sop"].queryset = work_records(SOP, owner, company)
 
 
 class TaskForm(forms.ModelForm):

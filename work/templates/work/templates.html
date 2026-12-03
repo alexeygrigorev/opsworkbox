@@ -1,9 +1,9 @@
 {% extends "work/base.html" %}
 {% block title %}Templates · OpsWorkbox{% endblock %}
 {% block content %}
-  <header class="page-heading">
-    <h1>Templates</h1>
-    <a class="button primary" href="{% url 'template-new' %}">New template</a>
+  <header class="dk-page-header page-heading">
+    <h1 class="dk-page-header__title dk-page-header__title--page">Templates</h1>
+    <a class="dk-button dk-button--primary" href="{% url 'template-new' %}">New template</a>
   </header>
   <ul class="records">
     {% for template in templates %}
@@ -14,8 +14,8 @@
           {% if template.instructions %}<div class="content">{{ template.instructions|linebreaksbr }}</div>{% endif %}
         </div>
         <div class="actions">
-          <a class="button" href="{% url 'template-task' template.pk %}">Create task</a>
-          <a class="button" href="{% url 'template-schedule' template.pk %}">Schedule</a>
+          <a class="dk-button dk-button--secondary" href="{% url 'template-task' template.pk %}">Create task</a>
+          <a class="dk-button dk-button--secondary" href="{% url 'template-schedule' template.pk %}">Schedule</a>
         </div>
       </li>
     {% empty %}

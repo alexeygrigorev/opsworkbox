@@ -2,9 +2,12 @@ from django.conf import settings
 from django.db import models
 from django.utils import timezone
 
+from .company_models import Company, Invitation, Membership
+
 
 class OwnedRecord(models.Model):
-    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True)
+    company = models.ForeignKey(Company, on_delete=models.CASCADE, null=True, blank=True)
     title = models.CharField(max_length=180)
 
     class Meta:
@@ -59,3 +62,28 @@ class Task(OwnedRecord):
         constraints = [
             models.UniqueConstraint(fields=["schedule", "scheduled_for"], name="unique_schedule_occurrence")
         ]
+
+
+class DeviceAuthorization(models.Model):
+    device_digest = models.CharField(max_length=64, unique=True)
+    user_code_digest = models.CharField(max_length=64, unique=True)
+    device_name = models.CharField(max_length=120, blank=True)
+    requested_from = models.GenericIPAddressField(null=True, blank=True)
+    created_at = models.DateTimeField(default=timezone.now)
+    expires_at = models.DateTimeField(db_index=True)
+    next_poll_at = models.DateTimeField()
+    poll_interval = models.PositiveSmallIntegerField()
+    approved_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, null=True, blank=True)
+    denied = models.BooleanField(default=False)
+    redeemed = models.BooleanField(default=False)
+
+
+class APIToken(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    digest = models.CharField(max_length=64, unique=True)
+    device_name = models.CharField(max_length=120, blank=True)
+    created_at = models.DateTimeField(default=timezone.now)
+    expires_at = models.DateTimeField()
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]

@@ -1,0 +1,16 @@
+{% extends "work/base.html" %}
+{% block title %}Company invitation · OpsWorkbox{% endblock %}
+{% block content %}
+  <section class="dk-card account-card">
+    {% if invitation %}
+      <h1 class="dk-page-header__title dk-page-header__title--page">Join {{ invitation.company.name }}</h1>
+      <form method="post">
+        {% csrf_token %}
+        <button class="dk-button dk-button--primary">Accept invitation</button>
+      </form>
+    {% else %}
+      <h1 class="dk-page-header__title dk-page-header__title--page">Invitation unavailable</h1>
+      <p>Ask a company admin for a new invitation link.</p>
+    {% endif %}
+  </section>
+{% endblock %}
