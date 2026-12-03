@@ -1,0 +1,75 @@
+name: opsworkbox
+
+x-runtime: &runtime
+  image: opsworkbox:local
+  env_file: .env
+  environment:
+    DJANGO_DEBUG: "0"
+    DJANGO_ALLOWED_HOSTS: app.opsworkbox.com
+    DJANGO_TRUST_PROXY_HTTPS: "1"
+    DATABASE_URL: sqlite:////data/opsworkbox.sqlite3
+  volumes:
+    - state:/data
+  read_only: true
+  tmpfs:
+    - /tmp
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+  restart: unless-stopped
+
+services:
+  web:
+    <<: *runtime
+    build:
+      context: ..
+    command:
+      - sh
+      - -ec
+      - |
+        python manage.py migrate --noinput
+        exec gunicorn config.wsgi:application --bind 0.0.0.0:8743 --workers 2 --threads 2 --no-control-socket
+    networks:
+      - coolify
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: coolify
+      traefik.http.routers.opsworkbox-http.rule: Host(`app.opsworkbox.com`)
+      traefik.http.routers.opsworkbox-http.entrypoints: http
+      traefik.http.routers.opsworkbox-http.middlewares: opsworkbox-redirect-https
+      traefik.http.routers.opsworkbox-http.observability.accesslogs: "false"
+      traefik.http.middlewares.opsworkbox-redirect-https.redirectscheme.scheme: https
+      traefik.http.middlewares.opsworkbox-redirect-https.redirectscheme.permanent: "true"
+      traefik.http.routers.opsworkbox-https.rule: Host(`app.opsworkbox.com`)
+      traefik.http.routers.opsworkbox-https.entrypoints: https
+      traefik.http.routers.opsworkbox-https.tls.certresolver: letsencrypt
+      traefik.http.routers.opsworkbox-https.observability.accesslogs: "false"
+      traefik.http.services.opsworkbox.loadbalancer.server.port: "8743"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - >-
+          from urllib.request import ProxyHandler, Request, build_opener;
+          build_opener(ProxyHandler({})).open(Request("http://127.0.0.1:8743/accounts/login/",
+          headers={"Host": "app.opsworkbox.com", "X-Forwarded-Proto": "https"}), timeout=3).close()
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  recurrence:
+    <<: *runtime
+    command: ["python", "-m", "deploy.run_recurring"]
+    depends_on:
+      web:
+        condition: service_healthy
+
+volumes:
+  state:
+
+networks:
+  coolify:
+    external: true
