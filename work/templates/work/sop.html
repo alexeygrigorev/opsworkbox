@@ -1,0 +1,19 @@
+{% extends "work/base.html" %}
+{% block title %}{{ sop.title }} · OpsWorkbox{% endblock %}
+{% block content %}
+  <header class="page-heading">
+    <h1>{{ sop.title }}</h1>
+    <a class="button" href="{% url 'sop-edit' sop.pk %}">Edit SOP</a>
+  </header>
+  <article class="prose">{{ sop.body|linebreaks }}</article>
+  {% if templates %}
+    <section class="related">
+      <h2>Linked templates</h2>
+      <ul class="records">
+        {% for template in templates %}
+          <li class="record"><a href="{% url 'template-edit' template.pk %}">{{ template.title }}</a></li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+{% endblock %}

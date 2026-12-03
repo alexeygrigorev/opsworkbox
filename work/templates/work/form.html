@@ -1,0 +1,14 @@
+{% extends "work/base.html" %}
+{% block title %}{{ title }} · OpsWorkbox{% endblock %}
+{% block content %}
+  <header class="page-heading"><h1>{{ title }}</h1></header>
+  <form method="post" class="editor">
+    {% csrf_token %}
+    {{ form.as_div }}
+    <div class="actions">
+      <button class="button primary">Save</button>
+      <a class="button" href="{% url back %}">Cancel</a>
+      {% if delete_url %}<a class="danger" href="{{ delete_url }}">Delete</a>{% endif %}
+    </div>
+  </form>
+{% endblock %}

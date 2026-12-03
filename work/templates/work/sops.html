@@ -1,0 +1,15 @@
+{% extends "work/base.html" %}
+{% block title %}SOPs · OpsWorkbox{% endblock %}
+{% block content %}
+  <header class="page-heading">
+    <h1>SOPs</h1>
+    <a class="button primary" href="{% url 'sop-new' %}">New SOP</a>
+  </header>
+  <ul class="records">
+    {% for sop in sops %}
+      <li class="record"><h2><a href="{% url 'sop-detail' sop.pk %}">{{ sop.title }}</a></h2></li>
+    {% empty %}
+      <li class="empty">No SOPs yet. Write down how a process should be done.</li>
+    {% endfor %}
+  </ul>
+{% endblock %}

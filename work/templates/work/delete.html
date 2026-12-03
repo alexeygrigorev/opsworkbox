@@ -1,0 +1,10 @@
+{% extends "work/base.html" %}
+{% block title %}Delete record · OpsWorkbox{% endblock %}
+{% block content %}
+  <header class="page-heading"><h1>Delete {{ record.title }}?</h1></header>
+  <form method="post" class="actions">
+    {% csrf_token %}
+    <button class="button primary">Delete</button>
+    <a class="button" href="{% url back %}">Cancel</a>
+  </form>
+{% endblock %}

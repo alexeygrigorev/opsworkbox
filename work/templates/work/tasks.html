@@ -1,0 +1,32 @@
+{% extends "work/base.html" %}
+{% block title %}Tasks · OpsWorkbox{% endblock %}
+{% block content %}
+  <header class="page-heading">
+    <h1>Tasks</h1>
+    <a class="button primary" href="{% url 'task-new' %}">New task</a>
+  </header>
+  <ul class="records">
+    {% for task in tasks %}
+      <li class="record task{% if task.completed %} completed{% endif %}">
+        <form method="post" action="{% url 'task-complete' task.pk %}">
+          {% csrf_token %}
+          <input type="hidden" name="completed" value="{% if task.completed %}false{% else %}true{% endif %}">
+          <button class="task-check" aria-label="{% if task.completed %}Reopen{% else %}Complete{% endif %} {{ task.title }}">{% if task.completed %}✓{% endif %}</button>
+        </form>
+        <div class="record-main">
+          <h2><a href="{% url 'task-edit' task.pk %}">{{ task.title }}</a></h2>
+          {% if task.due_on or task.template or task.schedule %}
+            <div class="metadata">
+              {% if task.due_on %}<span>Due {{ task.due_on|date:"j M Y" }}</span>{% endif %}
+              {% if task.template %}<a href="{% url 'template-edit' task.template.pk %}">{{ task.template }}</a>{% endif %}
+              {% if task.schedule %}<a href="{% url 'schedule-edit' task.schedule.pk %}">Recurring</a>{% endif %}
+            </div>
+          {% endif %}
+          {% if task.instructions %}<div class="content">{{ task.instructions|linebreaksbr }}</div>{% endif %}
+        </div>
+      </li>
+    {% empty %}
+      <li class="empty">No tasks yet. Create a task or start from a <a href="{% url 'templates' %}">template</a>.</li>
+    {% endfor %}
+  </ul>
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends "work/base.html" %}
+{% block title %}Templates · OpsWorkbox{% endblock %}
+{% block content %}
+  <header class="page-heading">
+    <h1>Templates</h1>
+    <a class="button primary" href="{% url 'template-new' %}">New template</a>
+  </header>
+  <ul class="records">
+    {% for template in templates %}
+      <li class="record split">
+        <div class="record-main">
+          <h2><a href="{% url 'template-edit' template.pk %}">{{ template.title }}</a></h2>
+          {% if template.sop %}<div class="metadata"><a href="{% url 'sop-detail' template.sop.pk %}">{{ template.sop }}</a></div>{% endif %}
+          {% if template.instructions %}<div class="content">{{ template.instructions|linebreaksbr }}</div>{% endif %}
+        </div>
+        <div class="actions">
+          <a class="button" href="{% url 'template-task' template.pk %}">Create task</a>
+          <a class="button" href="{% url 'template-schedule' template.pk %}">Schedule</a>
+        </div>
+      </li>
+    {% empty %}
+      <li class="empty">No templates yet. Save instructions you want to reuse across tasks.</li>
+    {% endfor %}
+  </ul>
+{% endblock %}

@@ -1,0 +1,29 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}OpsWorkbox{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'work/app.css' %}">
+</head>
+<body>
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="wordmark" href="{% url 'tasks' %}">OpsWorkbox</a>
+      {% if user.is_authenticated %}
+        <nav aria-label="Workspace">
+          {% with page=request.resolver_match.url_name %}
+            <a href="{% url 'tasks' %}"{% if page == 'tasks' %} aria-current="page"{% endif %}>Tasks</a>
+            <a href="{% url 'templates' %}"{% if page == 'templates' %} aria-current="page"{% endif %}>Templates</a>
+            <a href="{% url 'sops' %}"{% if page == 'sops' %} aria-current="page"{% endif %}>SOPs</a>
+            <a href="{% url 'schedules' %}"{% if page == 'schedules' %} aria-current="page"{% endif %}>Recurring</a>
+          {% endwith %}
+        </nav>
+        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="link">Log out</button></form>
+      {% endif %}
+    </div>
+  </header>
+  <main class="shell">{% block content %}{% endblock %}</main>
+</body>
+</html>

@@ -1,0 +1,22 @@
+{% extends "work/base.html" %}
+{% block title %}Recurring tasks · OpsWorkbox{% endblock %}
+{% block content %}
+  <header class="page-heading">
+    <h1>Recurring tasks</h1>
+    <a class="button primary" href="{% url 'schedule-new' %}">New recurring task</a>
+  </header>
+  <ul class="records">
+    {% for schedule in schedules %}
+      <li class="record">
+        <h2><a href="{% url 'schedule-edit' schedule.pk %}">{{ schedule.title }}</a></h2>
+        <div class="metadata">
+          <span>{{ schedule.get_frequency_display }}</span>
+          {% if schedule.active %}<span>Next due {{ schedule.next_due|date:"j M Y" }}</span>{% else %}<span>Paused</span>{% endif %}
+          {% if schedule.template %}<a href="{% url 'template-edit' schedule.template.pk %}">{{ schedule.template }}</a>{% endif %}
+        </div>
+      </li>
+    {% empty %}
+      <li class="empty">No recurring tasks yet. Set up a daily, weekly, or monthly task.</li>
+    {% endfor %}
+  </ul>
+{% endblock %}
