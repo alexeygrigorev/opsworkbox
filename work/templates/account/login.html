@@ -1,22 +1,21 @@
-{% extends "work/base.html" %}
-{% load socialaccount %}
+{% extends "account/_entry.html" %}
 {% block title %}Log in · OpsWorkbox{% endblock %}
-{% block content %}
-  <section class="dk-auth-card" aria-labelledby="login-title">
-    <h1 class="dk-auth-card__title" id="login-title">Log in</h1>
-    <form method="post" action="{% url 'account_login' %}" class="dk-auth-card__body">
-      {% csrf_token %}
-      {% include "work/fields.html" %}
-      {{ redirect_field }}
-      <div class="dk-auth-card__actions"><button class="dk-button dk-button--primary">Log in</button></div>
-    </form>
-    {% if google_sign_in_enabled %}
-      <form method="post" action="{% provider_login_url 'google' %}">
-        {% csrf_token %}
-        {{ redirect_field }}
-        <button class="dk-button dk-button--secondary">Continue with Google</button>
-      </form>
-    {% endif %}
-    <div class="dk-auth-card__foot"><p>New to OpsWorkbox? <a href="{{ signup_url }}">Create an account</a>.</p></div>
-  </section>
+{% block heading %}Log in{% endblock %}
+{% block password_form %}
+  <form method="post" action="{% url 'account_login' %}" class="dk-stack">
+    {% csrf_token %}
+    {{ redirect_field }}
+    {% include "account/_errors.html" %}
+    <div>{% include "account/_field.html" with field=form.login %}</div>
+    <div>{% include "account/_field.html" with field=form.password %}</div>
+    <div class="dk-cluster account-options">
+      {% if form.remember %}
+        <label class="dk-check" for="{{ form.remember.id_for_label }}">{{ form.remember }} Remember me</label>
+      {% endif %}
+      <a class="account-link" id="{{ form.password.auto_id }}_helptext" href="{% url 'account_reset_password' %}">Forgot password?</a>
+    </div>
+    {% if form.remember %}{{ form.remember.errors }}{% endif %}
+    <button type="submit" class="dk-button dk-button--primary">Log in</button>
+  </form>
 {% endblock %}
+{% block alternate %}<a class="account-link" href="{{ signup_url }}">Create an account</a>{% endblock %}

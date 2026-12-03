@@ -55,5 +55,7 @@ class CompanyWorkspaceTests(TestCase):
         self.client.logout()
         response = self.client.get(reverse("tasks"), follow=True)
         self.assertContains(response, "work/dakit/dakit.css")
-        self.assertContains(response, 'class="dk-auth-card"')
+        self.assertContains(response, 'class="dk-auth-page"')
+        self.assertContains(response, '<label class="dk-label" for="id_login">Username</label>', html=True)
+        self.assertContains(response, 'autocomplete="current-password" class="dk-input"')
         self.assertEqual(self.client.get(reverse("companies")).status_code, 302)

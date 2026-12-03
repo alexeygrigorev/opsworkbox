@@ -1,0 +1,4 @@
+{% load work_ui %}
+<label class="dk-label" for="{{ field.id_for_label }}">{{ label|default:field.label }}</label>
+{{ field|dakit_input:"label_only" }}
+{{ field.errors }}

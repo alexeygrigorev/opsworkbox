@@ -4,7 +4,7 @@ register = template.Library()
 
 
 @register.filter
-def dakit_input(field):
+def dakit_input(field, style=""):
     widget = field.field.widget
     if isinstance(widget, forms.CheckboxInput):
         return field.as_widget()
@@ -15,4 +15,7 @@ def dakit_input(field):
     else:
         control = "dk-input"
     classes = f"{widget.attrs.get('class', '')} {control}".strip()
-    return field.as_widget(attrs={"class": classes})
+    attrs = {"class": classes}
+    if style == "label_only":
+        attrs["placeholder"] = ""
+    return field.as_widget(attrs=attrs)
