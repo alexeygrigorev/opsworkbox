@@ -25,14 +25,14 @@ class CompanyWorkspaceTests(TestCase):
 
     def test_company_invitation_shares_company_work_only(self):
         self.client.post(reverse("sop-new"), {"title": "Shared SOP", "body": "Shared instructions."})
-        personal = SOP.objects.create(owner=self.admin, title="Personal SOP", body="Private.")
+        personal = SOP.objects.create(owner=self.admin, title="Personal SOP", slug="personal-sop", body="Private.")
         response = self.client.post(reverse("company-detail", args=[self.company.pk]))
         path = self.invitation_path(response)
         self.client.force_login(self.teammate)
         self.assertContains(self.client.get(path), "Join Juniper Studio")
         self.assertRedirects(self.client.post(path), reverse("company-detail", args=[self.company.pk]))
         self.assertContains(self.client.get(reverse("sops")), "Shared SOP")
-        self.assertEqual(self.client.get(reverse("sop-detail", args=[personal.pk])).status_code, 404)
+        self.assertEqual(self.client.get(reverse("sop-detail", args=[personal.slug])).status_code, 404)
         self.assertEqual(self.client.post(reverse("company-detail", args=[self.company.pk])).status_code, 404)
         self.client.force_login(self.outsider)
         self.assertEqual(self.client.post(path).status_code, 404)

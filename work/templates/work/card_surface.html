@@ -1,0 +1,5 @@
+{% load static %}
+<div id="workflow-surface" class="workflow-surface dk-fill" data-surface="{{ workflow_surface }}"></div>
+<div hidden>{% csrf_token %}</div>
+{{ surface_data|json_script:"workflow-surface-data" }}
+<script type="module" src="{% static 'work/cards/surface.js' %}"></script>

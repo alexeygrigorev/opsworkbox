@@ -1,6 +1,15 @@
 # OpsWorkbox
 
-OpsWorkbox is the workspace for the Business OS course. Write an SOP, link reusable task templates to it, and create tasks from those templates. You can also create a template without an SOP or a task without a template.
+OpsWorkbox is the workspace for the Business OS course. Create a **Template** for a repeatable workflow, start a **Card** from it, and execute its ordered **Tasks**. Ad hoc tasks and SOPs are also available. SOPs can be nested three levels and have paths such as `/sops/operations/newsletter/proofread/`.
+
+## Cards and Templates
+
+- Cards start with three columns named **To do**, **In progress**, and **Wrap up**. Rename them in **Workspace settings**. Each column keeps its position and workflow behavior when renamed. The Archive separates completed Cards from parked Cards. Completing the last open Task archives its Card. Reopening a Task puts the Card back in its previous stage.
+- Template steps support dates relative to the start or end of a Card, prerequisites, milestone stage transitions, optional groups, counted repeats, assignments, checklists, and required links or attachments. Card attachments are stored in the database.
+- A Card retains the Template definition it started with. When that Template changes, preview the differences and apply the reviewed update. Changing the Card date and re-dating its open Tasks are separate actions.
+- Automatic Template Cards use the DataOps five-field cron format on Berlin calendar dates. Weekend occurrences move to Monday. Repeated passes avoid creating duplicate Cards for the same Template and anchor date.
+
+The Card board, Template inspector, Task checklist, and SOP catalog reuse rendering modules and components from [DataOps](https://github.com/DataTalksClub/dataops/tree/a747fdb9d1d081e06b719f87ef4bccf92f16dad1). Django persists the workflow definitions and execution state in SQLite or PostgreSQL.
 
 ## Run locally
 
@@ -41,8 +50,10 @@ With the web server running, authorize your CLI in the browser.
 ```sh
 uv run python -m opsworkbox_cli login --open-browser
 uv run python -m opsworkbox_cli companies list
-uv run python -m opsworkbox_cli --company 1 tasks list
-uv run python -m opsworkbox_cli --company 1 tasks create --title "Check the links"
+uv run python -m opsworkbox_cli --company 1 cards list
+uv run python -m opsworkbox_cli --company 1 cards show 1
+uv run python -m opsworkbox_cli --company 1 cards rename-stages --first "Queued" --second "Working" --third "Review"
+uv run python -m opsworkbox_cli --company 1 sops show operations/newsletter/proofread
 uv run python -m opsworkbox_cli logout
 ```
 
@@ -54,13 +65,15 @@ Configure your MCP client to run the following command over stdio with the OpsWo
 uv run python -m opsworkbox_mcp
 ```
 
-The web interface, CLI, and MCP all support creating, reading, updating, and deleting SOPs, templates, tasks, and recurring schedules. Each supports listing or creating companies, listing members, creating invitations, and accepting them.
+The web interface, CLI, and MCP can work with Cards, Templates, SOPs, Tasks, and recurring schedules. Each supports listing or creating companies, listing members, creating invitations, and accepting them.
 
 ## JSON API
 
 Use an OpsWorkbox bearer token obtained from the device endpoints. Start with `POST /api/v1/device/start/`, approve the returned code in the browser, and poll `POST /api/v1/device/poll/` with the returned `device_code` at the supplied interval. Revoke a token with `POST /api/v1/device/revoke/`.
 
-Under `/api/v1/`, the `sops/`, `templates/`, `tasks/`, and `schedules/` collections support `GET` and `POST`. A record URL such as `tasks/1/` supports `GET`, `PATCH`, and `DELETE`. Pass `X-OpsWorkbox-Company` with the company ID to work on shared records.
+Under `/api/v1/`, use `cards/` and `templates/` to list and create workflows. A card response includes the Card and its Tasks. Use `cards/<id>/tasks/` for the execution checklist, `cards/<id>/park/` and `resume/` for the Archive, and `cards/<id>/template-update/` for reviewed Template changes. Card mutations use the current `expectedVersion` or reviewed preview token, as appropriate. Use `GET|PATCH cards/settings/` to read or replace the workspace's three display labels.
+
+SOP routes use slugs or nested paths, such as `sops/newsletter/proofread/`. The `parent` field uses an SOP slug and a Template’s `sop` field links an SOP by slug. Use `tasks/` for ad hoc tasks and `schedules/` for recurring tasks. Pass `X-OpsWorkbox-Company` with the company ID for shared records.
 
 The company endpoints are `GET|POST companies/`, `GET companies/<id>/members/`, `POST companies/<id>/invitations/`, and `POST invitations/accept/`. Creating an invitation accepts optional `email`. Accepting one takes its `code`.
 
@@ -68,7 +81,7 @@ The company endpoints are `GET|POST companies/`, `GET companies/<id>/members/`, 
 
 Set up a daily, weekly, or monthly task from scratch or from a template. Monthly schedules use their original day where possible and the last day in shorter months. Opening Tasks generates due occurrences for that workspace. A paused schedule catches up when resumed. Deleting a schedule stops future occurrences and keeps tasks already created.
 
-To generate tasks while nobody is using the site, run `uv run manage.py generate_recurring` daily. Repeated runs create one task per scheduled date.
+To generate recurring Tasks and automatic Template Cards while nobody is using the site, run `uv run manage.py generate_recurring` daily. The deployed recurrence service runs this logic automatically.
 
 ## Deployment and analytics
 

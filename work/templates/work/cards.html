@@ -1,0 +1,7 @@
+{% extends "work/base.html" %}
+{% load static %}
+{% block title %}{% if surface_data.archived %}Card archive{% else %}Cards{% endif %} · OpsWorkbox{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'work/cards/workflows.css' %}">{% endblock %}
+{% block content %}
+  {% include "work/card_surface.html" with workflow_surface="cards" %}
+{% endblock %}

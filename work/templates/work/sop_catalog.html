@@ -1,0 +1,24 @@
+{% extends "work/base.html" %}
+{% load static %}
+{% block title %}SOPs · OpsWorkbox{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'work/sop-catalog/tree.css' %}">{% endblock %}
+{% block content %}
+  <header class="dk-page-header page-heading">
+    <h1 class="dk-page-header__title dk-page-header__title--page">SOPs</h1>
+    <a class="dk-button dk-button--primary" href="{% url 'sop-new' %}">New SOP</a>
+  </header>
+  {% if docs %}
+    <form hidden id="sop-move-form"
+          data-move-url="{% url 'sop-move' %}"
+          data-new-url="{% url 'sop-new' %}"
+          data-workspace="{% if current_company %}{{ current_company.pk }}{% else %}personal{% endif %}">
+      {% csrf_token %}
+    </form>
+    <p id="sop-tree-feedback" role="status" hidden></p>
+    <div id="sop-tree" aria-label="SOPs"></div>
+    {{ docs|json_script:"sop-documents" }}
+    <script type="module" src="{% static 'work/sop-catalog/tree.js' %}"></script>
+  {% else %}
+    <p class="empty">No SOPs yet. Write down how a process should be done.</p>
+  {% endif %}
+{% endblock %}

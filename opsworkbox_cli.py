@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import mimetypes
 import sys
 import time
 import webbrowser
@@ -9,7 +10,11 @@ from datetime import date
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from opsworkbox_client import APIError, Client, ClientError, ConnectionError, server_origin
+import yaml
+
+from opsworkbox_client import (
+    APIError, Client, ClientError, ConnectionError, MAX_ATTACHMENT_BYTES, canonical_stage, server_origin,
+)
 
 
 def login(client, open_browser=False):
@@ -95,20 +100,67 @@ def add_nullable_argument(parser, option, argument_type):
     options.add_argument(f"--clear-{option}", dest=field, action="store_const", const=None, default=argparse.SUPPRESS)
 
 
+class DefinitionLoader(yaml.SafeLoader):
+    # Keep date-like values as strings, as they are in JSON definitions.
+    yaml_implicit_resolvers = {
+        letter: [(tag, pattern) for tag, pattern in rules if tag != "tag:yaml.org,2002:timestamp"]
+        for letter, rules in yaml.SafeLoader.yaml_implicit_resolvers.items()
+    }
+
+
+def definition_file(path):
+    try:
+        text = file_text(path)
+        if Path(path).suffix.lower() in {".yaml", ".yml"}:
+            value = yaml.load(text, Loader=DefinitionLoader)
+        else:
+            value = json.loads(text)
+        if not isinstance(value, dict) or any(not isinstance(key, str) for key in value):
+            raise ValueError
+        json.dumps(value, allow_nan=False)
+    except (ValueError, TypeError, RecursionError, yaml.YAMLError) as exc:
+        raise argparse.ArgumentTypeError(f"{path} must contain a JSON or YAML definition object") from exc
+    return value
+
+
+def add_json_option(parser):
+    parser.add_argument("--from-file", dest="data_file", type=definition_file, default=argparse.SUPPRESS,
+                        metavar="YAML_OR_JSON", help="Read a complete definition or additional fields from a file.")
+
+
+def add_version_option(parser):
+    parser.add_argument("--expected-version", type=positive_int, default=argparse.SUPPRESS,
+                        help="Require this version. Defaults to the version read before the write.")
+
+
+def record_data(args):
+    return {**args.pop("data_file", {}), **args}
+
+
 def add_record_options(parser, resource, action):
     creating = action == "create"
-    parser.add_argument("--title", required=creating and resource in ("sops", "templates"), default=argparse.SUPPRESS)
+    parser.add_argument("--title", required=creating and resource == "sops", default=argparse.SUPPRESS)
     if resource == "sops":
         add_text_argument(parser, "body", required=creating)
+        add_nullable_argument(parser, "parent", str)
         return
     add_text_argument(parser, "instructions")
     if resource == "templates":
-        add_nullable_argument(parser, "sop", positive_int)
+        add_nullable_argument(parser, "sop", str)
+        parser.add_argument("--name", default=argparse.SUPPRESS)
+        parser.add_argument("--type", default=argparse.SUPPRESS)
+        parser.add_argument("--icon", default=argparse.SUPPRESS)
+        add_json_option(parser)
+        if not creating:
+            add_version_option(parser)
     if creating and resource in ("tasks", "schedules"):
         parser.add_argument("--template", type=positive_int, default=argparse.SUPPRESS)
     if resource == "tasks":
         add_nullable_argument(parser, "due-on", iso_date)
         parser.add_argument("--completed", action=argparse.BooleanOptionalAction, default=argparse.SUPPRESS)
+        add_json_option(parser)
+        if not creating:
+            add_version_option(parser)
     if resource == "schedules":
         parser.add_argument(
             "--frequency", choices=("daily", "weekly", "monthly"), required=creating, default=argparse.SUPPRESS
@@ -118,8 +170,67 @@ def add_record_options(parser, resource, action):
         parser.add_argument("--active", action=argparse.BooleanOptionalAction, default=argparse.SUPPRESS)
 
 
+TASK_ACTIONS = (
+    "complete", "resolve-done", "reopen", "skip", "unskip", "mark-waiting", "unblock",
+    "unblocked", "response-received", "follow-up-sent", "snooze", "unsnooze", "add-note",
+    "schedule", "reschedule", "link-card", "checklist-check", "checklist-uncheck",
+)
+FILE_ACTIONS = ("attachments", "add-file", "download-file", "delete-file")
+
+
+def add_card_commands(resources):
+    cards = resources.add_parser("cards", help="Create and run Cards from reusable Templates.")
+    actions = cards.add_subparsers(dest="action", required=True)
+    listing = actions.add_parser("list")
+    listing.add_argument("--status", choices=("active", "parked", "archived"))
+    listing.add_argument(
+        "--stage", type=canonical_stage, choices=("preparation", "announced", "after-event", "done"),
+        help="Choose a workflow stage. Aliases: todo, in-progress, wrap-up.",
+    )
+    ownership = listing.add_mutually_exclusive_group()
+    ownership.add_argument("--mine", action="store_true")
+    ownership.add_argument("--owner")
+    listing.add_argument("--all", action="store_true", dest="include_archived", help="Include archived Cards.")
+    listing.add_argument("--limit", type=positive_int, default=200)
+    actions.add_parser("settings", help="Show the stage labels in this workspace.")
+    rename = actions.add_parser("rename-stages", help="Change all three board stage labels.")
+    rename.add_argument("--first", required=True)
+    rename.add_argument("--second", required=True)
+    rename.add_argument("--third", required=True)
+    actions.add_parser("template-updates-preview").add_argument("card_ids", nargs="+", type=positive_int)
+    batch_apply = actions.add_parser("template-updates-apply")
+    batch_apply.add_argument("--from-file", dest="data_file", type=definition_file, required=True, metavar="YAML_OR_JSON")
+    for action in ("show", "create", "update", "delete", "park", "resume", "tasks",
+                   "add-task", "template-update", "redate-tasks"):
+        parser = actions.add_parser(action)
+        if action != "create":
+            parser.add_argument("id", type=positive_int)
+        if action in ("update", "delete", "park", "resume", "template-update", "redate-tasks"):
+            add_version_option(parser)
+        if action in ("create", "update", "add-task", "template-update", "redate-tasks"):
+            add_json_option(parser)
+        if action == "delete":
+            parser.add_argument("--yes", action="store_true", required=True, help="Confirm deletion of the Card and its Tasks.")
+        if action in ("create", "update"):
+            parser.add_argument("--title", default=argparse.SUPPRESS)
+            parser.add_argument("--description", default=argparse.SUPPRESS)
+            parser.add_argument("--date", "--anchor-date", dest="anchorDate", type=iso_date, default=argparse.SUPPRESS)
+            parser.add_argument("--end-date", dest="endDate", type=iso_date, default=argparse.SUPPRESS)
+            parser.add_argument(
+                "--stage", type=canonical_stage, choices=("preparation", "announced", "after-event"),
+                default=argparse.SUPPRESS, help="Choose a stage or alias: todo, in-progress, wrap-up.",
+            )
+        if action == "create":
+            parser.add_argument("--template", dest="templateId", default=argparse.SUPPRESS, metavar="ID|TYPE|NAME")
+        if action == "add-task":
+            parser.add_argument("--description", default=argparse.SUPPRESS)
+            parser.add_argument("--date", type=iso_date, default=argparse.SUPPRESS)
+        if action in ("template-update", "redate-tasks"):
+            parser.add_argument("--apply", action="store_true", help="Apply the previewed changes.")
+
+
 def build_parser():
-    parser = argparse.ArgumentParser(description="Manage OpsWorkbox SOPs, templates, tasks, and schedules.")
+    parser = argparse.ArgumentParser(description="Manage OpsWorkbox Cards, Templates, SOPs, and standalone work.")
     parser.add_argument("--url", help="OpsWorkbox server origin. Defaults to OPSWORKBOX_URL or http://127.0.0.1:8743.")
     parser.add_argument("--company", type=positive_int, help="Company ID. Defaults to OPSWORKBOX_COMPANY.")
     resources = parser.add_subparsers(dest="resource", required=True, metavar="COMMAND")
@@ -139,9 +250,10 @@ def build_parser():
     invitation_actions = invitations.add_subparsers(dest="action", required=True)
     invitation_actions.add_parser("accept").add_argument("code_or_url")
 
+    add_card_commands(resources)
     resources_help = {
         "sops": "Manage standard operating procedures.",
-        "templates": "Manage reusable task templates.",
+        "templates": "Manage reusable Card definitions and their task steps.",
         "tasks": "Manage work and mark tasks complete.",
         "schedules": "Manage recurring work.",
     }
@@ -150,10 +262,107 @@ def build_parser():
         for action in ("list", "show", "create", "update", "delete"):
             action_parser = actions.add_parser(action)
             if action in ("show", "update", "delete"):
-                action_parser.add_argument("id", type=positive_int)
+                options = {} if resource == "sops" else {"type": positive_int}
+                action_parser.add_argument("id", metavar="SLUG_OR_PATH" if resource == "sops" else "ID", **options)
             if action in ("create", "update"):
                 add_record_options(action_parser, resource, action)
+            if action == "delete" and resource in ("tasks", "templates"):
+                add_version_option(action_parser)
+        if resource == "tasks":
+            for action in TASK_ACTIONS:
+                action_parser = actions.add_parser(action)
+                action_parser.add_argument("id", type=positive_int)
+                add_version_option(action_parser)
+                add_json_option(action_parser)
+                if action.startswith("checklist-"):
+                    action_parser.add_argument("--item", dest="itemId", default=argparse.SUPPRESS)
+                action_parser.add_argument("--reason", default=argparse.SUPPRESS)
+                action_parser.add_argument("--note", default=argparse.SUPPRESS)
+                if action in ("complete", "resolve-done"):
+                    action_parser.add_argument("--force", action="store_true", default=argparse.SUPPRESS)
+            for action in FILE_ACTIONS:
+                action_parser = actions.add_parser(action)
+                action_parser.add_argument("id", type=positive_int)
+                if action in ("download-file", "delete-file"):
+                    action_parser.add_argument("attachment_id", type=positive_int)
+                if action == "download-file":
+                    action_parser.add_argument("--output", required=True, type=Path)
+                if action == "add-file":
+                    action_parser.add_argument("--file", required=True, type=Path)
+                if action in ("add-file", "delete-file"):
+                    add_version_option(action_parser)
     return parser
+
+
+def execute_card(action, card_id, args, client):
+    expected = args.pop("expected_version", None)
+    if action == "list":
+        return client.list_cards(**args)
+    if action == "settings":
+        return client.board_settings()
+    if action == "rename-stages":
+        return client.update_board_stage_labels(**args)
+    if action == "template-updates-preview":
+        return client.preview_card_template_updates(args["card_ids"])
+    if action == "template-updates-apply":
+        updates = args["data_file"].get("updates")
+        if not isinstance(updates, list):
+            raise ClientError("Supply the reviewed Cards under an updates list.")
+        return client.apply_card_template_updates(updates)
+    if action == "show":
+        return client.show("cards", card_id)
+    if action == "tasks":
+        return client.card_tasks(card_id)
+    if action == "create":
+        data = record_data(args)
+        if "templateId" in data:
+            data["templateId"] = client.template_id(data["templateId"])
+        return client.create("cards", data)
+    if action == "add-task":
+        return client.create_card_task(card_id, record_data(args))
+    if action == "template-update":
+        applying = args.pop("apply")
+        data = record_data(args)
+        if applying:
+            return client.apply_card_template_update(card_id, data, expected)
+        return client.preview_card_template_update(card_id, data)
+    if action == "redate-tasks" and not args.pop("apply"):
+        return client.card_action(card_id, action)
+    if action == "delete":
+        args.pop("yes")
+
+    data = client.versioned("cards", card_id, record_data(args), expected)
+    if action == "update":
+        return client.update("cards", card_id, data, method="PUT")
+    if action == "delete":
+        client.delete("cards", card_id, data)
+        return {"id": card_id, "deleted": True}
+    return client.card_action(card_id, action, data)
+
+
+def execute_attachment(client, action, task_id, args, expected):
+    if action == "attachments":
+        return client.task_attachments(task_id)
+    if action == "delete-file":
+        client.delete_task_attachment(task_id, args["attachment_id"], expected)
+        return {"id": args["attachment_id"], "deleted": True}
+    if action == "download-file":
+        path = args["output"]
+        try:
+            content = client.download_task_attachment(task_id, args["attachment_id"])
+            with path.open("xb") as output:
+                output.write(content)
+        except OSError as exc:
+            raise ClientError(f"Could not write {path}. Choose a new output file.") from exc
+        return {"id": args["attachment_id"], "output": str(path)}
+    path = args["file"]
+    try:
+        with path.open("rb") as source:
+            content = source.read(MAX_ATTACHMENT_BYTES + 1)
+    except OSError as exc:
+        raise ClientError(f"Could not read {path}.") from exc
+    mime = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
+    return client.upload_task_attachment(task_id, path.name, content, mime, expected)
 
 
 def execute(args, client):
@@ -174,18 +383,43 @@ def execute(args, client):
     if resource == "invitations":
         return client.accept_invitation(args["code_or_url"])
     record_id = args.pop("id", None)
+    if resource == "cards":
+        return execute_card(action, record_id, args, client)
+    expected = args.pop("expected_version", None)
+    if action in TASK_ACTIONS:
+        return client.task_action(record_id, action, client.versioned("tasks", record_id, record_data(args), expected))
+    if action in FILE_ACTIONS:
+        return execute_attachment(client, action, record_id, args, expected)
     if action == "list":
         return client.list(resource)
     if action == "show":
         return client.show(resource, record_id)
     if action == "create":
-        return client.create(resource, args)
+        return client.create(resource, record_data(args))
     if action == "update":
-        if not args:
+        from_definition = "data_file" in args
+        data = record_data(args)
+        if not data:
             raise ClientError("Supply at least one field to update.")
-        return client.update(resource, record_id, args)
-    client.delete(resource, record_id)
-    return {"id": record_id, "deleted": True}
+        if resource == "templates":
+            payload = client.versioned(resource, record_id, {"definition": data}, expected)
+            return client.update(resource, record_id, payload, method="PUT")
+        if resource == "tasks" and from_definition:
+            data = client.versioned(resource, record_id, data, expected)
+        elif expected is not None:
+            data["expectedVersion"] = expected
+        return client.update(resource, record_id, data)
+    if resource == "templates" or expected is not None:
+        client.delete(resource, record_id, client.versioned(resource, record_id, expected_version=expected))
+    elif resource == "tasks":
+        record = client.show(resource, record_id)
+        if record.get("cardId"):
+            client.delete(resource, record_id, client.versioned(resource, record_id, expected_version=record.get("version")))
+        else:
+            client.delete(resource, record_id)
+    else:
+        client.delete(resource, record_id)
+    return {("slug" if resource == "sops" else "id"): record_id, "deleted": True}
 
 
 def main(argv=None):

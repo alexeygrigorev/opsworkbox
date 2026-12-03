@@ -1,0 +1,25 @@
+{% extends "work/base.html" %}
+{% block title %}Workspace settings · OpsWorkbox{% endblock %}
+{% block content %}
+  <header class="dk-page-header page-heading">
+    <div class="dk-page-header__main">
+      <h1 class="dk-page-header__title dk-page-header__title--page">Workspace settings</h1>
+      <p class="dk-page-header__subtitle">{{ current_company.name|default:"Personal workspace" }}</p>
+    </div>
+    <div class="dk-page-header__actions"><a class="dk-button dk-button--secondary" href="{% url 'cards' %}">Open cards</a></div>
+  </header>
+  <section class="editor" aria-labelledby="card-columns-title">
+    <h2 id="card-columns-title">Card board columns</h2>
+    {% if can_edit %}
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="workspace" value="{{ workspace }}">
+        {% include "work/fields.html" %}
+        <div class="actions"><button class="dk-button dk-button--primary">Save column names</button></div>
+      </form>
+    {% else %}
+      <p>A workspace admin can rename these columns.</p>
+      <ol>{% for label in stage_labels %}<li>{{ label }}</li>{% endfor %}</ol>
+    {% endif %}
+  </section>
+{% endblock %}

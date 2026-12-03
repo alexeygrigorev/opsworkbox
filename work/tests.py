@@ -22,16 +22,17 @@ class WorkspaceTests(TestCase):
 
     def test_sop_to_template_to_task_and_ad_hoc_task(self):
         response = self.client.post(reverse("sop-new"), {"title": "Publish an issue", "body": "Proofread."})
-        self.assertRedirects(response, reverse("sops"))
+        self.assertRedirects(response, reverse("sop-detail", args=["publish-an-issue"]))
         sop = SOP.objects.get()
-        self.assertContains(self.client.get(reverse("sop-detail", args=[sop.pk])), "Proofread.")
+        self.assertContains(self.client.get(reverse("sop-detail", args=[sop.slug])), "Proofread.")
 
         response = self.client.post(
             reverse("template-new"),
-            {"title": "Prepare newsletter", "sop": sop.pk, "instructions": "Check the links."},
+            {"name": "Prepare newsletter", "sop": sop.slug, "instructions": "Check the links.", "type": "operations",
+             "task_definitions": '[{"refId":"links","description":"Check the links","offsetDays":0}]', "workspace": "personal"},
         )
-        self.assertRedirects(response, reverse("templates"))
         template = TaskTemplate.objects.get()
+        self.assertRedirects(response, reverse("template-detail", args=[template.pk]))
         self.assertEqual(template.sop, sop)
 
         url = reverse("template-task", args=[template.pk])
@@ -50,15 +51,15 @@ class WorkspaceTests(TestCase):
         self.assertTrue(task.completed)
 
     def test_records_cannot_be_accessed_or_linked_by_another_user(self):
-        sop = SOP.objects.create(owner=self.other, title="Private SOP", body="Private details.")
+        sop = SOP.objects.create(owner=self.other, title="Private SOP", slug="private-sop", body="Private details.")
         template = TaskTemplate.objects.create(owner=self.other, title="Private template", sop=sop)
         task = Task.objects.create(owner=self.other, title="Private task", template=template)
 
         self.assertNotContains(self.client.get(reverse("tasks")), task.title)
-        self.assertEqual(self.client.get(reverse("sop-detail", args=[sop.pk])).status_code, 404)
+        self.assertEqual(self.client.get(reverse("sop-detail", args=[sop.slug])).status_code, 404)
         self.assertEqual(self.client.get(reverse("template-task", args=[template.pk])).status_code, 404)
         self.assertEqual(self.client.post(reverse("task-delete", args=[task.pk])).status_code, 404)
-        response = self.client.post(reverse("template-new"), {"title": "Forged link", "sop": sop.pk})
+        response = self.client.post(reverse("template-new"), {"name": "Forged link", "sop": sop.slug, "type": "operations", "task_definitions": "[]", "workspace": "personal"})
         self.assertContains(response, "Select a valid choice")
         self.assertFalse(TaskTemplate.objects.filter(title="Forged link").exists())
 

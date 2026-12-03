@@ -2,16 +2,31 @@
 {% block title %}{{ sop.title }} · OpsWorkbox{% endblock %}
 {% block content %}
   <header class="dk-page-header page-heading">
-    <h1 class="dk-page-header__title dk-page-header__title--page">{{ sop.title }}</h1>
-    <a class="dk-button dk-button--secondary" href="{% url 'sop-edit' sop.pk %}">Edit SOP</a>
+    <div class="dk-page-header__main">
+      <nav class="dk-page-header__crumb" aria-label="SOP location">
+        <a href="{% url 'sops' %}">SOPs</a>
+        {% for ancestor in ancestors %}<span aria-hidden="true">/</span><a href="{{ ancestor.path }}">{{ ancestor.title }}</a>{% endfor %}
+      </nav>
+      <h1 class="dk-page-header__title dk-page-header__title--page">{{ sop.title }}</h1>
+    </div>
+    <div class="dk-page-header__actions">
+      {% if can_add_subpage %}<a class="dk-button dk-button--secondary" href="{% url 'sop-new' %}?parent={{ sop.slug|urlencode }}">Add sub-page</a>{% endif %}
+      <a class="dk-button dk-button--secondary" href="{% url 'sop-edit' sop_path=key %}">Edit SOP</a>
+    </div>
   </header>
   <article class="prose">{{ sop.body|linebreaks }}</article>
+  {% if subpages %}
+    <section class="related">
+      <h2>Sub-pages</h2>
+      <ul class="records">{% for child in subpages %}<li class="record"><a href="{{ child.path }}">{{ child.title }}</a></li>{% endfor %}</ul>
+    </section>
+  {% endif %}
   {% if templates %}
     <section class="related">
       <h2>Linked templates</h2>
       <ul class="records">
         {% for template in templates %}
-          <li class="record"><a href="{% url 'template-edit' template.pk %}">{{ template.title }}</a></li>
+          <li class="record"><a href="{% url 'template-detail' template.pk %}">{{ template.title }}</a></li>
         {% endfor %}
       </ul>
     </section>

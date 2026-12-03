@@ -6,7 +6,7 @@
     <form class="dk-page-header__actions" method="post" action="{% url 'company-switch' %}">
       {% csrf_token %}
       <input type="hidden" name="company" value="{{ membership.company_id }}">
-      <button class="dk-button dk-button--primary">Open tasks</button>
+      <button class="dk-button dk-button--primary">Open cards</button>
     </form>
   </header>
 

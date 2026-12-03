@@ -101,7 +101,7 @@ def switch_company(request):
         request.session["opsworkbox_company"] = membership.company_id
     else:
         request.session.pop("opsworkbox_company", None)
-    return redirect("tasks")
+    return redirect("cards")
 
 
 @login_required

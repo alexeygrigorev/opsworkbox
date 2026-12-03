@@ -19,17 +19,71 @@ class OwnedRecord(models.Model):
 
 class SOP(OwnedRecord):
     body = models.TextField()
+    parent = models.ForeignKey("self", on_delete=models.RESTRICT, null=True, blank=True, related_name="subpages")
+    slug = models.SlugField(max_length=180)
 
     class Meta:
         ordering = ["title", "pk"]
+        constraints = [
+            models.UniqueConstraint(fields=["company", "slug"], condition=models.Q(company__isnull=False), name="unique_company_sop_slug"),
+            models.UniqueConstraint(fields=["owner", "slug"], condition=models.Q(company__isnull=True), name="unique_personal_sop_slug"),
+        ]
 
 
 class TaskTemplate(OwnedRecord):
     sop = models.ForeignKey(SOP, on_delete=models.SET_NULL, null=True, blank=True)
     instructions = models.TextField(blank=True)
+    version = models.PositiveIntegerField(default=1)
+    kind = models.CharField(max_length=100, blank=True)
+    workflow = models.JSONField(default=dict, blank=True)
+    task_definitions = models.JSONField(default=list, blank=True)
 
     class Meta:
         ordering = ["title", "pk"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["company", "kind"], condition=models.Q(company__isnull=False) & ~models.Q(kind=""),
+                name="unique_company_template_kind",
+            ),
+            models.UniqueConstraint(
+                fields=["owner", "kind"], condition=models.Q(company__isnull=True) & ~models.Q(kind=""),
+                name="unique_personal_template_kind",
+            ),
+        ]
+
+
+class Card(OwnedRecord):
+    class Status(models.TextChoices):
+        ACTIVE = "active", "Active"
+        PARKED = "parked", "Parked"
+        ARCHIVED = "archived", "Archived"
+
+    class Stage(models.TextChoices):
+        PREPARATION = "preparation", "Preparation"
+        ANNOUNCED = "announced", "Announced"
+        AFTER_EVENT = "after-event", "After event"
+        DONE = "done", "Done"
+
+    template = models.ForeignKey(TaskTemplate, on_delete=models.RESTRICT, related_name="cards")
+    template_version = models.PositiveIntegerField()
+    template_snapshot = models.JSONField(default=dict, blank=True)
+    description = models.TextField(blank=True)
+    anchor_date = models.DateField(null=True, blank=True)
+    end_date = models.DateField(null=True, blank=True)
+    stage = models.CharField(max_length=12, choices=Stage, default=Stage.PREPARATION)
+    status = models.CharField(max_length=8, choices=Status, default=Status.ACTIVE)
+    version = models.PositiveIntegerField(default=1)
+    metadata = models.JSONField(default=dict, blank=True)
+    prior_stage = models.CharField(max_length=12, blank=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+    completed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="completed_cards"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["anchor_date", "pk"]
 
 
 class Schedule(OwnedRecord):
@@ -50,18 +104,47 @@ class Schedule(OwnedRecord):
 
 
 class Task(OwnedRecord):
+    class Status(models.TextChoices):
+        TODO = "todo", "To do"
+        WAITING = "waiting", "Waiting"
+        DONE = "done", "Done"
+        SKIPPED = "skipped", "Skipped"
+
     template = models.ForeignKey(TaskTemplate, on_delete=models.SET_NULL, null=True, blank=True)
     schedule = models.ForeignKey(Schedule, on_delete=models.SET_NULL, null=True, blank=True)
+    card = models.ForeignKey(Card, on_delete=models.CASCADE, null=True, blank=True, related_name="tasks")
+    assignee = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="assigned_tasks"
+    )
     instructions = models.TextField(blank=True)
     due_on = models.DateField(null=True, blank=True)
     scheduled_for = models.DateField(null=True, blank=True, editable=False)
     completed = models.BooleanField(default=False)
+    status = models.CharField(max_length=7, choices=Status, default=Status.TODO)
+    version = models.PositiveIntegerField(default=1)
+    position = models.FloatField(default=0)
+    definition_ref = models.CharField(max_length=180, blank=True)
+    definition_snapshot = models.JSONField(default=dict, blank=True)
+    workflow = models.JSONField(default=dict, blank=True)
+    depends_on = models.ManyToManyField("self", symmetrical=False, blank=True, related_name="dependents")
 
     class Meta:
         ordering = ["completed", models.F("due_on").asc(nulls_last=True), "-pk"]
         constraints = [
-            models.UniqueConstraint(fields=["schedule", "scheduled_for"], name="unique_schedule_occurrence")
+            models.UniqueConstraint(fields=["schedule", "scheduled_for"], name="unique_schedule_occurrence"),
+            models.UniqueConstraint(
+                fields=["card", "definition_ref"], condition=~models.Q(definition_ref=""),
+                name="unique_card_definition_ref",
+            ),
         ]
+
+
+class TaskAttachment(models.Model):
+    task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name="attachments")
+    filename = models.CharField(max_length=255)
+    content_type = models.CharField(max_length=128)
+    content = models.BinaryField()
+    created_at = models.DateTimeField(auto_now_add=True)
 
 
 class DeviceAuthorization(models.Model):

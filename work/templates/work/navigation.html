@@ -2,12 +2,12 @@
   <button class="dk-icon-button" type="button" data-dk-drawer-toggle aria-label="Open navigation" aria-controls="workspace-sidebar" aria-expanded="false">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
   </button>
-  <a class="dk-topbar__title" href="{% url 'tasks' %}">OpsWorkbox</a>
+  <a class="dk-topbar__title" href="{% url 'cards' %}">OpsWorkbox</a>
   <div class="dk-topbar__end"></div>
 </header>
 <aside class="dk-sidebar" id="workspace-sidebar" aria-label="Workspace">
   <div class="dk-sidebar__head">
-    <a class="dk-brand" href="{% url 'tasks' %}"><span class="dk-brand__tile" aria-hidden="true">O</span><span class="dk-brand__name">OpsWorkbox</span></a>
+    <a class="dk-brand" href="{% url 'cards' %}"><span class="dk-brand__tile" aria-hidden="true">O</span><span class="dk-brand__name">OpsWorkbox</span></a>
     <button class="dk-icon-button dk-sidebar__close" type="button" data-dk-drawer-close aria-label="Close navigation">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
     </button>
@@ -16,6 +16,10 @@
     {% with page=request.resolver_match.url_name %}
       <div class="dk-nav-group" aria-labelledby="workspace-nav-label">
         <h2 class="dk-nav-group__label" id="workspace-nav-label">{{ current_company.name|default:"Personal workspace" }}</h2>
+        <a class="dk-nav-item" href="{% url 'cards' %}"{% if page == 'cards' or page|slice:":5" == 'card-' or page == 'cards-archive' %} aria-current="page"{% endif %}>
+          <svg class="dk-nav-item__icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M9 5v14m6-14v14"/></svg>
+          <span class="dk-nav-item__label">Cards</span>
+        </a>
         <a class="dk-nav-item" href="{% url 'tasks' %}"{% if page == 'tasks' or page|slice:":5" == 'task-' %} aria-current="page"{% endif %}>
           <svg class="dk-nav-item__icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 3 3 5-6M15 9h5m-8 7h8"/></svg>
           <span class="dk-nav-item__label">Tasks</span>
@@ -37,6 +41,10 @@
         <a class="dk-nav-item" href="{% url 'companies' %}"{% if page == 'companies' or page|slice:":8" == 'company-' %} aria-current="page"{% endif %}>
           <svg class="dk-nav-item__icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="16" height="13" rx="2"/><path d="M9 7V4h6v3M4 12h16m-9 0v2h2v-2"/></svg>
           <span class="dk-nav-item__label">Workspaces</span>
+        </a>
+        <a class="dk-nav-item" href="{% url 'board-settings' %}"{% if page == 'board-settings' %} aria-current="page"{% endif %}>
+          <svg class="dk-nav-item__icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h3m4 0h9M4 12h9m4 0h3M4 17h3m4 0h9"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="9" cy="17" r="2"/></svg>
+          <span class="dk-nav-item__label">Workspace settings</span>
         </a>
       </div>
     {% endwith %}

@@ -14,13 +14,25 @@ from django.contrib.auth.signals import user_logged_in
 from django.dispatch import receiver
 
 COLLECTION_OPERATIONS = {"GET": "list", "HEAD": "list", "POST": "create"}
-DETAIL_OPERATIONS = {"GET": "read", "HEAD": "read", "PATCH": "update", "DELETE": "delete"}
+DETAIL_OPERATIONS = {"GET": "read", "HEAD": "read", "PATCH": "update", "PUT": "update", "DELETE": "delete"}
 RESOURCE_ROUTES = {
     f"api-{resource}-{kind}": (resource, operations)
-    for resource in ("sops", "templates", "tasks", "schedules")
+    for resource in ("sops", "templates", "tasks", "schedules", "cards")
     for kind, operations in (("list", COLLECTION_OPERATIONS), ("detail", DETAIL_OPERATIONS))
 }
-RESOURCE_ROUTES["device-revoke"] = ("device", {"POST": "revoke"})
+RESOURCE_ROUTES.update({
+    "device-revoke": ("device", {"POST": "revoke"}),
+    "api-card-tasks": ("tasks", COLLECTION_OPERATIONS),
+    "api-card-settings": ("board_settings", DETAIL_OPERATIONS),
+    "api-card-park": ("cards", {"POST": "park"}),
+    "api-card-resume": ("cards", {"POST": "resume"}),
+    "api-card-template-update": ("cards", {"GET": "preview-template-update", "POST": "apply-template-update"}),
+    "api-card-batch-preview": ("cards", {"POST": "preview-template-updates"}),
+    "api-card-batch-apply": ("cards", {"POST": "apply-template-updates"}),
+    "api-card-redate-tasks": ("cards", {"GET": "preview-redate", "POST": "redate"}),
+    "api-task-attachments": ("attachments", COLLECTION_OPERATIONS),
+    "api-task-attachment": ("attachments", DETAIL_OPERATIONS),
+})
 
 COMPANY_ROUTES = {
     "api/v1/companies/": ("companies", COLLECTION_OPERATIONS),
@@ -147,6 +159,8 @@ class AnalyticsMiddleware:
             return response
 
         action = RESOURCE_ROUTES.get(match.url_name) or COMPANY_ROUTES.get(match.route)
+        if action is None and (match.url_name or "").startswith("api-task-"):
+            action = ("tasks", {"POST": "transition"})
         if action is not None:
             resource, operations = action
             operation = operations.get(request.method, "other")

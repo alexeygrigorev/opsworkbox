@@ -8,12 +8,6 @@ class DateInput(forms.DateInput):
     input_type = "date"
 
 
-class SOPForm(forms.ModelForm):
-    class Meta:
-        model = SOP
-        fields = ["title", "body"]
-
-
 class TemplateForm(forms.ModelForm):
     class Meta:
         model = TaskTemplate

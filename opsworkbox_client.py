@@ -9,10 +9,13 @@ import time
 from hashlib import sha256
 from pathlib import Path
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlsplit
+from urllib.parse import urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
+from uuid import uuid4
 
 DEFAULT_URL = "http://127.0.0.1:8743"
+MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024
+STAGE_ALIASES = {"todo": "preparation", "in-progress": "announced", "wrap-up": "after-event"}
 TOKEN_PATTERN = re.compile(r"[A-Za-z0-9._~+/-]+=*")
 
 
@@ -161,15 +164,20 @@ class Client:
             except OSError as exc:
                 raise ClientError("Could not remove the saved login.") from exc
 
-    def request(self, method, path, body=None, *, auth=True, use_company=False):
+    def request(self, method, path, body=None, *, auth=True, use_company=False, multipart=None, download=False):
         headers = {"Accept": "application/json"}
         if self.client_name is not None:
             headers["X-OpsWorkbox-Client"] = self.client_name
         if use_company and self.company_id is not None:
             headers["X-OpsWorkbox-Company"] = str(self.company_id)
         data = None
-        if body is not None:
-            data = json.dumps(body).encode()
+        if multipart is not None:
+            data, headers["Content-Type"] = multipart
+        elif body is not None:
+            try:
+                data = json.dumps(body, allow_nan=False).encode()
+            except (TypeError, ValueError, RecursionError) as exc:
+                raise ClientError("Use JSON-compatible fields.") from exc
             headers["Content-Type"] = "application/json"
         if auth:
             token = self.access_token()
@@ -181,6 +189,11 @@ class Client:
             with self.opener.open(request, timeout=15) as response:
                 if response.status == 204:
                     return None
+                if download:
+                    content = response.read(MAX_ATTACHMENT_BYTES + 1)
+                    if len(content) > MAX_ATTACHMENT_BYTES:
+                        raise ClientError("The attachment exceeds 10 MiB.")
+                    return content
                 result = json.load(response)
         except HTTPError as exc:
             with exc:
@@ -199,26 +212,140 @@ class Client:
             raise ClientError("The server did not return a JSON object.")
         return result
 
-    def list(self, resource):
-        response = self.request(
-            "GET", f"{resource}/", use_company=resource != "companies"
-        )
+    def list(self, resource, filters=None):
+        path = f"{resource}/"
+        if filters:
+            path += "?" + urlencode(filters)
+        return self.records(self.request("GET", path, use_company=resource != "companies"))
+
+    @staticmethod
+    def records(response):
         records = response.get("results")
         if not isinstance(records, list):
             raise ClientError("The server did not return a list of records.")
         return records
 
     def show(self, resource, record_id):
-        return self.request("GET", f"{resource}/{record_id}/", use_company=True)
+        return self.request("GET", resource_path(resource, record_id), use_company=True)
 
     def create(self, resource, data):
         return self.request("POST", f"{resource}/", data, use_company=resource != "companies")
 
-    def update(self, resource, record_id, data):
-        return self.request("PATCH", f"{resource}/{record_id}/", data, use_company=True)
+    def update(self, resource, record_id, data, *, method="PATCH"):
+        return self.request(method, resource_path(resource, record_id), data, use_company=True)
 
-    def delete(self, resource, record_id):
-        self.request("DELETE", f"{resource}/{record_id}/", use_company=True)
+    def delete(self, resource, record_id, data=None):
+        self.request("DELETE", resource_path(resource, record_id), data, use_company=True)
+
+    def versioned(self, resource, record_id, data=None, expected_version=None):
+        payload = dict(data or {})
+        if expected_version is None:
+            expected_version = payload.get("expectedVersion")
+        if expected_version is None:
+            record = self.show(resource, record_id)
+            if resource == "cards":
+                record = record.get("card", {})
+            expected_version = record.get("version")
+        if type(expected_version) is not int or expected_version < 1:
+            raise ClientError("The server did not return a valid version. Supply --expected-version.")
+        payload["expectedVersion"] = expected_version
+        return payload
+
+    def list_cards(self, *, status=None, stage=None, owner=None, mine=False, include_archived=False, limit=200):
+        if mine and owner is not None:
+            raise ClientError("Specify mine or owner.")
+        filters = supplied_fields(
+            status=status, stage=canonical_stage(stage), owner="me" if mine else owner, limit=limit,
+            excludeArchived=None if include_archived or status else "true",
+        )
+        return self.list("cards", filters)
+
+    def board_settings(self):
+        return self.request("GET", "cards/settings/", use_company=True)
+
+    def update_board_stage_labels(self, first, second, third):
+        labels = {"preparation": first, "announced": second, "after-event": third}
+        return self.request("PATCH", "cards/settings/", {"stageLabels": labels}, use_company=True)
+
+    def card_tasks(self, card_id):
+        return self.records(self.request("GET", f"cards/{card_id}/tasks/", use_company=True))
+
+    def create_card_task(self, card_id, data):
+        return self.request("POST", f"cards/{card_id}/tasks/", data, use_company=True)
+
+    def card_action(self, card_id, action, data=None):
+        method = "GET" if data is None else "POST"
+        return self.request(method, f"cards/{card_id}/{action}/", data, use_company=True)
+
+    def preview_card_template_update(self, card_id, target=None):
+        data = {**target, "previewOnly": True} if target else None
+        return self.card_action(card_id, "template-update", data)
+
+    def apply_card_template_update(self, card_id, fields=None, expected_version=None):
+        data = self.versioned("cards", card_id, fields, expected_version)
+        if "previewToken" not in data:
+            target = {key: data[key] for key in ("optionalGroups", "counts") if key in data}
+            preview = self.preview_card_template_update(card_id, target).get("preview")
+            token = preview.get("previewToken") if isinstance(preview, dict) else None
+            if not isinstance(token, str):
+                raise ClientError("The server did not return a Template update preview token.")
+            data["previewToken"] = token
+        return self.card_action(card_id, "template-update", data)
+
+    def preview_card_template_updates(self, card_ids):
+        return self.request("POST", "cards/template-updates/preview/", {"cardIds": card_ids}, use_company=True)
+
+    def apply_card_template_updates(self, updates):
+        return self.request("POST", "cards/template-updates/apply/", {"updates": updates}, use_company=True)
+
+    def task_action(self, task_id, action, data):
+        return self.request("POST", f"tasks/{task_id}/{action}/", data, use_company=True)
+
+    def task_attachments(self, task_id):
+        return self.records(self.request("GET", f"tasks/{task_id}/attachments/", use_company=True))
+
+    def download_task_attachment(self, task_id, attachment_id):
+        return self.request("GET", f"tasks/{task_id}/attachments/{attachment_id}/", use_company=True, download=True)
+
+    def upload_task_attachment(self, task_id, filename, content, content_type, expected_version=None):
+        if not isinstance(content, bytes) or not 1 <= len(content) <= MAX_ATTACHMENT_BYTES:
+            raise ClientError("An attachment must contain 1 byte to 10 MiB.")
+        if not filename or len(filename) > 255 or any(c in filename for c in ('\r', '\n', '\x00', '"', '/', '\\')):
+            raise ClientError("Use a plain attachment filename.")
+        if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9.+_-]*/[a-zA-Z0-9][a-zA-Z0-9.+_-]*", content_type):
+            raise ClientError("Use a valid attachment content type.")
+        version = self.versioned("tasks", task_id, expected_version=expected_version)["expectedVersion"]
+        boundary = uuid4().hex
+        prefix = (
+            f'--{boundary}\r\nContent-Disposition: form-data; name="expectedVersion"\r\n\r\n{version}\r\n'
+            f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="{filename}"\r\n'
+            f'Content-Type: {content_type}\r\n\r\n'
+        ).encode()
+        raw = prefix + content + f'\r\n--{boundary}--\r\n'.encode()
+        return self.request(
+            "POST", f"tasks/{task_id}/attachments/", use_company=True,
+            multipart=(raw, f"multipart/form-data; boundary={boundary}"),
+        )
+
+    def delete_task_attachment(self, task_id, attachment_id, expected_version=None):
+        data = self.versioned("tasks", task_id, expected_version=expected_version)
+        return self.request("DELETE", f"tasks/{task_id}/attachments/{attachment_id}/", data, use_company=True)
+
+    def template_id(self, reference):
+        if type(reference) is int and reference > 0:
+            return reference
+        if not isinstance(reference, str) or not reference.strip():
+            raise ClientError("Specify a template ID, type, or name.")
+        if reference.isascii() and reference.isdecimal() and len(reference) <= 19 and int(reference) > 0:
+            return int(reference)
+        folded = reference.strip().casefold()
+        matches = [
+            template for template in self.list("templates")
+            if folded in {str(template.get(field, "")).casefold() for field in ("name", "title", "type")}
+        ]
+        if len(matches) != 1:
+            raise ClientError("Select exactly one template by ID, type, or name.")
+        return matches[0]["id"]
 
     def list_company_members(self, company_id):
         response = self.request("GET", f"companies/{company_id}/members/")
@@ -248,6 +375,24 @@ class Client:
         if not re.fullmatch(r"[A-Za-z0-9._~-]+", code):
             raise ClientError("Use an OpsWorkbox invitation link or code.")
         return self.request("POST", "invitations/accept/", {"code": code})
+
+
+def resource_path(resource, record_id):
+    if resource == "sops":
+        if not isinstance(record_id, str):
+            raise ClientError("Specify an SOP slug or path.")
+        record_id = record_id.strip("/")
+        if record_id.startswith("sops/"):
+            record_id = record_id[len("sops/"):]
+        if not re.fullmatch(r"[a-z0-9_-]+(?:/[a-z0-9_-]+){0,2}", record_id):
+            raise ClientError("Specify an SOP slug or path with at most three levels.")
+    elif type(record_id) is not int or record_id < 1:
+        raise ClientError("Specify a positive record ID.")
+    return f"{resource}/{record_id}/"
+
+
+def canonical_stage(value):
+    return STAGE_ALIASES.get(value, value)
 
 
 def supplied_fields(**kwargs):

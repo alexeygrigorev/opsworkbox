@@ -38,3 +38,24 @@ class Invitation(models.Model):
     email_requested_at = models.DateTimeField(null=True, blank=True)
     accepted_at = models.DateTimeField(null=True, blank=True)
     accepted_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
+
+
+class WorkspaceBoardSettings(models.Model):
+    company = models.OneToOneField(
+        Company, on_delete=models.CASCADE, null=True, blank=True, related_name="board_settings"
+    )
+    owner = models.OneToOneField(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, null=True, blank=True, related_name="personal_board_settings"
+    )
+    stage_labels = models.JSONField()
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=(
+                    models.Q(company__isnull=False, owner__isnull=True)
+                    | models.Q(company__isnull=True, owner__isnull=False)
+                ),
+                name="board_settings_exactly_one_scope",
+            ),
+        ]

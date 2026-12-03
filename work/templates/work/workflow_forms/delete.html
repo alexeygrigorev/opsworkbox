@@ -1,0 +1,15 @@
+{% extends "work/base.html" %}
+{% block title %}Delete template · OpsWorkbox{% endblock %}
+{% block content %}
+  <header class="dk-page-header page-heading">
+    <h1 class="dk-page-header__title dk-page-header__title--page">Delete {{ record.title }}?</h1>
+  </header>
+  {% if error %}<p role="alert" class="dk-callout dk-callout--warning">{{ error }}</p>{% endif %}
+  <form class="actions" method="post">
+    {% csrf_token %}
+    <input type="hidden" name="version" value="{{ record.version }}">
+    <input type="hidden" name="workspace" value="{{ workspace }}">
+    <button class="dk-button dk-button--danger">Delete</button>
+    <a class="dk-button dk-button--secondary" href="{% url back %}">Cancel</a>
+  </form>
+{% endblock %}
