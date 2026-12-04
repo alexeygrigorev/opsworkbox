@@ -8,14 +8,14 @@
     </div>
     <div class="dk-page-header__actions"><a class="dk-button dk-button--secondary" href="{% url 'cards' %}">Open cards</a></div>
   </header>
-  <section class="editor" aria-labelledby="card-columns-title">
+  <section class="editor dk-stack" aria-labelledby="card-columns-title">
     <h2 id="card-columns-title">Card board columns</h2>
     {% if can_edit %}
-      <form method="post">
+      <form method="post" class="dk-stack">
         {% csrf_token %}
         <input type="hidden" name="workspace" value="{{ workspace }}">
         {% include "work/fields.html" %}
-        <div class="actions"><button class="dk-button dk-button--primary">Save column names</button></div>
+        <div class="dk-cluster"><button class="dk-button dk-button--primary" type="submit">Save column names</button></div>
       </form>
     {% else %}
       <p>A workspace admin can rename these columns.</p>

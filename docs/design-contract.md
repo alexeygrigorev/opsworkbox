@@ -27,3 +27,17 @@ to the start of the form. Use the same layout for sign-in and signup.
   keep password requirements available in a disclosure.
 - Omit decorative panels, shadows, dividers, pills, taglines, repeated
   field labels, and extra icons. Sign-in needs no tables or dialogs.
+
+## Workspace settings form
+
+Keep the card board's column names in one form. Use Dakit's block stack between the section heading and the form, between field groups, and before the save action. Keep the existing label and input spacing inside each field. The save button is the only primary action for this form.
+
+Validate the rendered page with the canonical [Dakit form spacing checker](https://github.com/DataTalksClub/dakit/blob/main/scripts/check-form-spacing.py). Supply a Playwright storage-state file from a test session when checking an authenticated route. Keep that file local.
+
+```sh
+uv run --with playwright python /path/to/dakit/scripts/check-form-spacing.py \
+  http://127.0.0.1:8743/workspaces/settings/ \
+  'section[aria-labelledby=card-columns-title] form' --storage-state /path/to/local-test-state.json
+```
+
+The check compares field-to-field and final field-to-action gaps with `--dk-gap-block` at three viewport widths and in both themes. For another stacked form, override `--fields`, `--actions`, or `--token` to match its markup and spacing role.
