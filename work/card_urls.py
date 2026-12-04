@@ -2,9 +2,10 @@ from django.urls import path
 from django.views.generic import RedirectView
 
 from . import card_views
+from .landing import landing
 
 urlpatterns = [
-    path("", RedirectView.as_view(pattern_name="cards")),
+    path("", landing, name="app-landing"),
     path("cards/", card_views.board, name="cards"),
     path("cards/archive/", card_views.board, {"archived": True}, name="cards-archive"),
     path("cards/new/", card_views.card_create, name="card-new"),

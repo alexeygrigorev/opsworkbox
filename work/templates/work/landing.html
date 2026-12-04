@@ -1,0 +1,62 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>OpsWorkbox · SOPs, templates and task boards</title>
+  <meta name="description" content="Write down how your team works, turn procedures into reusable templates, and track each run on a shared board.">
+  <link rel="canonical" href="https://app.opsworkbox.com/">
+  <link rel="stylesheet" href="{% static 'work/public-landing/landing.css' %}">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="masthead frame">
+    <a class="wordmark" href="{% url 'app-landing' %}">OpsWorkbox</a>
+    <a class="sign-in" href="{% url 'account_login' %}">Sign in</a>
+  </header>
+  <main class="frame" id="main" tabindex="-1">
+    <section class="hero" aria-labelledby="headline">
+      <div>
+        <h1 id="headline">Write down the work. Run it again.</h1>
+        <p>Keep your team’s standard operating procedures (SOPs) in one place. Turn a procedure into a template, then use a card to track who does what each time.</p>
+        <a class="primary" href="{% url 'account_signup' %}">Create an account</a>
+      </div>
+      <figure class="image">
+        <picture>
+          <source media="(max-width: 640px)" srcset="{% static 'work/public-landing/cards-mobile.webp' %}" width="390" height="580">
+          <img src="{% static 'work/public-landing/cards-desktop.webp' %}" width="1120" height="546" alt="The example workspace's Cards board shows newsletter work in To do, In progress and Wrap up." fetchpriority="high">
+        </picture>
+        <figcaption>The Cards board in a sample workspace.</figcaption>
+      </figure>
+    </section>
+
+    <section class="feature" aria-labelledby="procedures">
+      <div>
+        <h2 id="procedures">Give each task its instructions</h2>
+        <p>Organize your SOPs by area of work. Link an instruction to the template step where a teammate needs it.</p>
+      </div>
+      <figure class="image">
+        <img src="{% static 'work/public-landing/sop.webp' %}" width="866" height="269" loading="lazy" decoding="async" alt="The Proofread an issue SOP in the sample workspace's Content folder.">
+      </figure>
+    </section>
+
+    <section class="feature" aria-labelledby="repeat">
+      <div>
+        <h2 id="repeat">Set up the next run once</h2>
+        <p>Put the tasks in order, choose which ones depend on earlier work, and set their dates relative to each card. Schedule repeating work so the next run appears when it’s due.</p>
+      </div>
+      <figure class="image">
+        <img src="{% static 'work/public-landing/template.webp' %}" width="502" height="342" loading="lazy" decoding="async" alt="The sample newsletter template lists drafting, proofreading, publishing and review steps.">
+      </figure>
+    </section>
+  </main>
+
+  <footer class="footer frame">
+    <a href="https://opsworkbox.com/workflows/">Workflow guides</a>
+    <a href="https://opsworkbox.com/privacy/">Privacy</a>
+    <a href="https://opsworkbox.com/terms/">Terms</a>
+  </footer>
+</body>
+</html>
