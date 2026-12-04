@@ -50,8 +50,8 @@ Run the same check locally after installing Chromium.
 
 ```sh
 uv sync --frozen --python 3.12
-uv run --locked --with playwright==1.65.2 playwright install chromium
-uv run --locked --with playwright==1.65.2 python scripts/check-app-form-spacing.py \
+uv run --frozen --with playwright==1.65.2 playwright install chromium
+uv run --frozen --with playwright==1.65.2 python scripts/check-app-form-spacing.py \
   --checker ../dakit/scripts/check-form-spacing.py \
   --screenshots /tmp/opsworkbox-form-audit
 ```

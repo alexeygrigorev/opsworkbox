@@ -19,8 +19,8 @@ jobs:
       - name: Run existing Django checks
         run: |
           uv sync --frozen --python 3.12
-          uv run --locked python manage.py test
-          uv run --locked python manage.py makemigrations --check --dry-run
+          uv run --frozen python manage.py test
+          uv run --frozen python manage.py makemigrations --check --dry-run
 
   form-spacing:
     name: Dakit form spacing
@@ -42,10 +42,10 @@ jobs:
       - name: Install Chromium and dependencies
         run: |
           uv sync --frozen --python 3.12
-          uv run --locked --with playwright==1.65.2 playwright install --with-deps chromium
+          uv run --frozen --with playwright==1.65.2 playwright install --with-deps chromium
       - name: Audit live-rendered forms in a test workspace
         run: |
-          uv run --locked --with playwright==1.65.2 python scripts/check-app-form-spacing.py \
+          uv run --frozen --with playwright==1.65.2 python scripts/check-app-form-spacing.py \
             --checker .dakit-audit/scripts/check-form-spacing.py \
             --screenshots "artifacts/form-audit"
       - name: Save browser evidence

@@ -3,9 +3,9 @@
 Run the app audit with the canonical Dakit checker.
 
 ```sh
-uv sync --locked
-uv run --with playwright playwright install chromium
-uv run --with playwright python scripts/check-app-form-spacing.py \
+uv sync --frozen
+uv run --frozen --with playwright==1.65.2 playwright install chromium
+uv run --frozen --with playwright==1.65.2 python scripts/check-app-form-spacing.py \
   --checker /path/to/dakit/scripts/check-form-spacing.py \
   --screenshots /tmp/opsworkbox-form-audit
 ```
