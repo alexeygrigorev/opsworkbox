@@ -51,7 +51,7 @@ export function renderTaskLinkedCard(task, { busy, onSave, createTaskActionButto
   }
 
   const form = document.createElement("form");
-  form.className = "task-linked-card-form";
+  form.className = "task-linked-card-form dk-cluster";
   const label = document.createElement("label");
   label.textContent = "Card id or address";
   const input = document.createElement("input");

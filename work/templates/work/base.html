@@ -5,12 +5,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}OpsWorkbox{% endblock %}</title>
-  <script>
-    let theme;
-    try { theme = localStorage.getItem("dakit-theme"); } catch {}
-    document.documentElement.dataset.theme = theme === "light" || theme === "dark"
-      ? theme : matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-  </script>
+  {% include "work/theme.html" %}
   <link rel="stylesheet" href="{% static 'work/dakit/dakit.css' %}">
   <link rel="stylesheet" href="{% static 'work/app.css' %}">
   {% block extra_head %}{% endblock %}

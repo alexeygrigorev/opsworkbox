@@ -19,7 +19,7 @@
   {% if membership.role == "admin" %}
     <section class="related" aria-labelledby="invite-title">
       <h2 id="invite-title">Invite a teammate</h2>
-      <form method="post" class="editor">
+      <form method="post" class="editor dk-stack">
         {% csrf_token %}
         {% include "work/fields.html" %}
         <button class="dk-button dk-button--secondary">Create invitation</button>

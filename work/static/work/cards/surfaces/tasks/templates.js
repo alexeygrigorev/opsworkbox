@@ -420,11 +420,14 @@ export function createTemplatesSurface(context) {
     const summary = document.createElement("summary");
     summary.textContent = "Edit definition";
     section.append(summary);
+    const body = document.createElement("div");
+    body.className = "dk-stack";
+    section.append(body);
 
     const help = document.createElement("p");
     help.className = "runtime-template-editor-help";
     help.textContent = "Edit the workflow definition, including the order of its steps.";
-    section.append(help);
+    body.append(help);
 
     const textarea = document.createElement("textarea");
     textarea.className = "dk-input runtime-template-editor-json";
@@ -434,10 +437,10 @@ export function createTemplatesSurface(context) {
     textarea.value = editorDrafts.get(template.id) ?? JSON.stringify(definitionPayloadFromTemplate(template), null, 2);
     textarea.addEventListener("input", () => editorDrafts.set(template.id, textarea.value));
     textarea.disabled = runtimeState.editorBusy;
-    section.append(textarea);
+    body.append(textarea);
 
     const actions = document.createElement("div");
-    actions.className = "runtime-template-editor-actions";
+    actions.className = "runtime-template-editor-actions dk-cluster";
     const save = document.createElement("button");
     save.type = "button";
     save.className = "primary-button";
@@ -452,14 +455,14 @@ export function createTemplatesSurface(context) {
       remove.textContent = "Delete template";
       actions.append(remove);
     }
-    section.append(actions);
+    body.append(actions);
 
     if (runtimeState.editorMessage) {
       const msg = document.createElement("p");
       msg.className = "runtime-template-editor-message";
       msg.setAttribute("role", "status");
       msg.textContent = runtimeState.editorMessage;
-      section.append(msg);
+      body.append(msg);
     }
 
     section.addEventListener("toggle", () => {

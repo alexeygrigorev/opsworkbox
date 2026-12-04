@@ -2,10 +2,10 @@
 {% block title %}{{ title }} · OpsWorkbox{% endblock %}
 {% block content %}
   <header class="dk-page-header page-heading"><h1 class="dk-page-header__title dk-page-header__title--page">{{ title }}</h1></header>
-  <form method="post" class="editor">
+  <form method="post" class="editor dk-stack">
     {% csrf_token %}
     {% include "work/fields.html" %}
-    <div class="actions">
+    <div class="dk-cluster">
       <button class="dk-button dk-button--primary">Save</button>
       <a class="dk-button dk-button--secondary" href="{% url back %}">Cancel</a>
       {% if delete_url %}<a class="dk-button dk-button--danger" href="{{ delete_url }}">Delete</a>{% endif %}

@@ -5,14 +5,14 @@
   <header class="dk-page-header page-heading">
     <h1 class="dk-page-header__title dk-page-header__title--page">{{ title }}</h1>
   </header>
-  <form method="post" class="editor" id="workspace-editor">
+  <form method="post" class="editor dk-stack" id="workspace-editor">
     {% csrf_token %}
     <input type="hidden" name="workspace" value="{{ workspace }}">
     {% include "work/fields.html" %}
     {% if template_options is not None %}
-      <div id="card-template-options" hidden></div>
+      <div id="card-template-options" class="dk-stack" hidden></div>
     {% endif %}
-    <div class="actions">
+    <div class="dk-cluster">
       <button class="dk-button dk-button--primary">{{ button_label|default:"Save" }}</button>
       <a class="dk-button dk-button--secondary" href="{{ back_url }}">Cancel</a>
     </div>

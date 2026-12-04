@@ -1531,8 +1531,6 @@
   font-weight: var(--dk-weight-semibold);
 }
 .workflow-surface .runtime-template-editor {
-  display: grid;
-  gap: var(--dk-space-3);
   min-width: 0;
 }
 .workflow-surface .runtime-template-editor-help,
@@ -1548,11 +1546,6 @@
   font-family: var(--dk-font-mono, ui-monospace, monospace);
   font-size: var(--dk-text-sm);
   white-space: pre;
-}
-.workflow-surface .runtime-template-editor-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--dk-space-2);
 }
 .workflow-surface .runtime-template-search {
   display: flex;
@@ -1711,11 +1704,13 @@
 .workflow-card-dialog { width: min(42.5rem, 100% - var(--dk-space-6)); }
 .workflow-card-dialog .dk-dialog__body { display: grid; align-content: start; gap: var(--dk-space-4); }
 .workflow-card-dialog .workflow-detail-section { min-width: 0; }
-.workflow-card-dialog .workflow-fields, .workflow-task-options {
+.workflow-card-dialog .workflow-fields:not(.dk-stack), .workflow-task-options {
   display: grid;
   gap: var(--dk-space-2);
   margin-block: var(--dk-space-2);
 }
+.workflow-card-dialog form.workflow-fields { align-items: start; margin-block: var(--dk-space-2); }
+.workflow-card-dialog form.workflow-fields > .workflow-field { width: 100%; }
 .workflow-card-dialog .workflow-field { display: grid; gap: var(--dk-space-1); }
 .workflow-card-dialog .workflow-fields :is(input, textarea, select) { min-width: 0; }
 .workflow-card-dialog .workflow-task-note { white-space: pre-wrap; }
@@ -1743,7 +1738,7 @@
   color: var(--dk-text-muted);
   font-size: var(--dk-text-sm);
 }
-.workflow-card-dialog .task-prerequisite-options { display: grid; gap: var(--dk-space-2); padding: var(--dk-space-2); }
+.workflow-card-dialog .task-prerequisite-options { display: grid; gap: var(--dk-gap-block); padding: var(--dk-space-2); }
 .workflow-card-dialog .task-prerequisite-option { display: flex; flex-wrap: wrap; gap: var(--dk-space-2); }
 .workflow-card-dialog .task-prerequisite-status { color: var(--dk-text-muted); margin-inline-start: auto; }
 .workflow-card-dialog .task-prerequisite-options > button,
@@ -1830,7 +1825,7 @@
 
 .card-options {
   display: grid;
-  gap: var(--dk-space-2);
+  gap: var(--dk-gap-block);
   padding: 0;
   margin: 0;
   border: 0;
@@ -1844,6 +1839,7 @@
 .workflow-card-dialog .workflow-modal-close { font-size: 24px; }
 .workflow-card-dialog .quick-form-checkbox { display: flex; gap: var(--dk-space-2); align-items: center; }
 .workflow-card-dialog .card-options .dk-button { justify-self: start; }
+.workflow-card-dialog .card-count-field { justify-items: start; }
 .workflow-card-dialog .task-linked-card { display: grid; gap: var(--dk-space-2); }
-.workflow-card-dialog .task-linked-card-form { display: flex; flex-wrap: wrap; align-items: end; gap: var(--dk-space-2); }
+.workflow-card-dialog .task-linked-card-form { align-items: end; }
 .workflow-card-dialog .task-linked-card-form label { display: grid; gap: var(--dk-space-1); }

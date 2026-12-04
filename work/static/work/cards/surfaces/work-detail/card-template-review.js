@@ -92,9 +92,10 @@ export function renderCardTemplateUpdate(card, data, context) {
     }
     for (const field of countFields) {
       const label = document.createElement("label");
-      label.className = "quick-form-label card-count-field";
+      label.className = "quick-form-label card-count-field workflow-field";
       const input = document.createElement("input");
       input.type = "number";
+      input.className = "dk-input";
       input.min = String(field.min);
       input.max = String(field.max);
       input.step = "1";

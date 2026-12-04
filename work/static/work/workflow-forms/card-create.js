@@ -33,6 +33,7 @@ function syncTemplate() {
     box.checked = selectedGroups.includes(group);
     label.append(box, document.createTextNode(group === "sponsored" ? "Sponsored" : `Include ${group} tasks`));
     const row = document.createElement("div");
+    row.className = "dk-field";
     row.append(label);
     options.append(row);
   }
@@ -48,7 +49,10 @@ function syncTemplate() {
     input.max = field.max;
     input.value = countValues[field.id] ?? field.default;
     label.append(input);
-    options.append(label);
+    const row = document.createElement("div");
+    row.className = "dk-field";
+    row.append(label);
+    options.append(row);
   }
 
   options.hidden = options.children.length === 0;

@@ -28,9 +28,9 @@
   </ul>
   <section class="related" aria-labelledby="create-company-title">
     <h2 id="create-company-title">Create a company</h2>
-    <form method="post" class="editor">
+    <form method="post" class="editor dk-stack">
       {% csrf_token %}
-      {{ form.as_div }}
+      {% include "work/fields.html" %}
       <button class="dk-button dk-button--primary">Create company</button>
     </form>
   </section>

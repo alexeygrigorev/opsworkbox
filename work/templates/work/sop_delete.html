@@ -5,7 +5,7 @@
     <h1 class="dk-page-header__title dk-page-header__title--page">Delete {{ sop.title }}?</h1>
   </header>
   {% if error %}<p role="alert" class="dk-callout dk-callout--warning">{{ error }}</p>{% endif %}
-  <form class="actions" method="post">
+  <form class="dk-cluster" method="post">
     {% csrf_token %}
     <button class="dk-button dk-button--danger">Delete</button>
     <a class="dk-button dk-button--secondary" href="{% url 'sop-detail' sop_path=key %}">Cancel</a>

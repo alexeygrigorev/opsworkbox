@@ -1,0 +1,7 @@
+{% load allauth %}
+<form class="dk-stack" method="{{ attrs.method }}"{% if attrs.action %} action="{{ attrs.action }}"{% endif %}>
+  {% slot body %}{% endslot %}
+  <div class="dk-cluster">
+    {% slot actions %}{% endslot %}
+  </div>
+</form>

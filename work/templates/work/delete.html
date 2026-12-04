@@ -2,7 +2,7 @@
 {% block title %}Delete record · OpsWorkbox{% endblock %}
 {% block content %}
   <header class="dk-page-header page-heading"><h1 class="dk-page-header__title dk-page-header__title--page">Delete {{ record.title }}?</h1></header>
-  <form method="post" class="actions">
+  <form method="post" class="dk-cluster">
     {% csrf_token %}
     <button class="dk-button dk-button--primary">Delete</button>
     <a class="dk-button dk-button--secondary" href="{% url back %}">Cancel</a>

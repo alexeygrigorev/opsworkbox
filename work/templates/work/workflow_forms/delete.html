@@ -5,7 +5,7 @@
     <h1 class="dk-page-header__title dk-page-header__title--page">Delete {{ record.title }}?</h1>
   </header>
   {% if error %}<p role="alert" class="dk-callout dk-callout--warning">{{ error }}</p>{% endif %}
-  <form class="actions" method="post">
+  <form class="dk-cluster" method="post">
     {% csrf_token %}
     <input type="hidden" name="version" value="{{ record.version }}">
     <input type="hidden" name="workspace" value="{{ workspace }}">

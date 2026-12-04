@@ -31,8 +31,9 @@
 .empty { color: var(--dk-text-muted); }
 .actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--dk-space-2); }
 .editor { max-width: 43rem; }
-.editor > div + div, .editor > .dk-button, .related p { margin-top: var(--dk-space-3); }
-.editor label { display: block; margin-bottom: var(--dk-space-1); font-weight: var(--dk-weight-bold); }
+.editor > .dk-button { align-self: flex-start; }
+.related p { margin-top: var(--dk-gap-control); }
+.editor label:not(.dk-check) { display: block; margin-bottom: var(--dk-space-1); font-weight: var(--dk-weight-bold); }
 .editor :is(input:not([type="checkbox"], [type="hidden"]), textarea, select) { width: 100%; }
 .editor textarea { resize: vertical; }
 .helptext, .errorlist { font-size: var(--dk-text-sm); }

@@ -332,7 +332,7 @@ export function createCardDialog({
   function renderActionForm(label, controls, submit) {
     const details = element("details", "workflow-action-form");
     details.append(element("summary", "", label));
-    const form = element("form", "workflow-fields");
+    const form = element("form", "workflow-fields dk-stack");
     for (const [title, control] of Object.values(controls)) form.append(field(title, control));
     const save = element("button", "dk-button dk-button--secondary dk-button--sm", label);
     save.disabled = busy;
@@ -388,7 +388,7 @@ export function createCardDialog({
       if (details.open) expandedAttachments.add(task.id);
       else expandedAttachments.delete(task.id);
     });
-    const uploader = element("form", "workflow-fields");
+    const uploader = element("form", "workflow-fields dk-stack");
     const attach = input("file", "", true);
     uploader.append(field("Upload file", attach));
     const submit = element("button", "dk-button dk-button--secondary dk-button--sm", "Upload");
@@ -409,7 +409,7 @@ export function createCardDialog({
   function taskEditor(task) {
     const details = element("details", "workflow-detail-section");
     details.append(element("summary", "", "Edit task"));
-    const form = element("form", "workflow-fields");
+    const form = element("form", "workflow-fields dk-stack");
     const name = input("text", task.description, true);
     const date = input("date", task.date || "");
     const instructions = textArea(task.instructions || "");
