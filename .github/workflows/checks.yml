@@ -1,0 +1,58 @@
+name: App checks
+
+on: push
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@94527f2e458b27549849d47d273a16bec83a01e9 # v7
+        with:
+          version: "0.13.6"
+      - name: Run existing Django checks
+        run: |
+          uv sync --frozen --python 3.12
+          uv run --locked python manage.py test
+          uv run --locked python manage.py makemigrations --check --dry-run
+
+  form-spacing:
+    name: Dakit form spacing
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: DataTalksClub/dakit
+          ref: 886e9d6638fff8d9df1affd7c732b2e53d4e773a
+          path: .dakit-audit
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@94527f2e458b27549849d47d273a16bec83a01e9 # v7
+        with:
+          version: "0.13.6"
+      - name: Install Chromium and dependencies
+        run: |
+          uv sync --frozen --python 3.12
+          uv run --locked --with playwright==1.65.2 playwright install --with-deps chromium
+      - name: Audit live-rendered forms in a test workspace
+        run: |
+          uv run --locked --with playwright==1.65.2 python scripts/check-app-form-spacing.py \
+            --checker .dakit-audit/scripts/check-form-spacing.py \
+            --screenshots "artifacts/form-audit"
+      - name: Save browser evidence
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: opsworkbox-form-audit
+          path: artifacts/form-audit
+          if-no-files-found: ignore
+          retention-days: 7

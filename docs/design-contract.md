@@ -41,3 +41,19 @@ uv run --with playwright python /path/to/dakit/scripts/check-form-spacing.py \
 ```
 
 The check compares field-to-field and final field-to-action gaps with `--dk-gap-block` at three viewport widths and in both themes. For another stacked form, override `--fields`, `--actions`, or `--token` to match its markup and spacing role.
+
+## Form spacing regression check
+
+The App checks workflow runs the Chromium form audit on every push. The audit uses a synthetic workspace and the checker from a pinned Dakit revision. It measures each visible form at 360, 768 and 1280 pixels in light and dark. Open the **Dakit form spacing** job for the results and any screenshots.
+
+Run the same check locally after installing Chromium.
+
+```sh
+uv sync --frozen --python 3.12
+uv run --locked --with playwright==1.65.2 playwright install chromium
+uv run --locked --with playwright==1.65.2 python scripts/check-app-form-spacing.py \
+  --checker ../dakit/scripts/check-form-spacing.py \
+  --screenshots /tmp/opsworkbox-form-audit
+```
+
+Add a case when you add a form or introduce a new visual state. For field stacks, use the semantic spacing role that matches the layout. After a successful push and deployment, inspect the changed screens at phone and desktop widths using the normal app flow. The browser check measures spacing, while the screenshots show alignment and the layout as a whole.
